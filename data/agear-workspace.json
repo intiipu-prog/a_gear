@@ -1,0 +1,325 @@
+{
+  "projects": [
+    {
+      "id": "proj-1",
+      "name": "EV 감속기 프로젝트",
+      "description": "전기차 2단 감속기 기어 트레인"
+    },
+    {
+      "id": "proj-2",
+      "name": "산업용 서보 액추에이터",
+      "description": "고정밀 유성감속기 모듈"
+    },
+    {
+      "id": "proj-3",
+      "name": "차동장치 (Differential)",
+      "description": "차동 베벨기어 및 스플라인 축"
+    }
+  ],
+  "modules": [
+    {
+      "id": "mod-1",
+      "name": "1차 감속 모듈",
+      "description": "고속 입력단 기어 쌍"
+    },
+    {
+      "id": "mod-2",
+      "name": "출력 스플라인 모듈",
+      "description": "토크 전달 축 결합부"
+    },
+    {
+      "id": "mod-3",
+      "name": "베벨 디퍼렌셜 모듈",
+      "description": "직각 동력 전달 어셈블리"
+    }
+  ],
+  "basicItems": [
+    {
+      "id": "basic-1",
+      "title": "인볼루트 치형 기초 (Involute Tooth Profile)",
+      "content": "[Page 1]\n1. 핵심 설계 개요\n기어 치형 설계 및 물림률 검토를 위한 주요 기준과 설계 목표를 정리합니다.\n1. 인볼루트 곡선 원리기초원(Base Circle, d_b = d·cosα)에서 팽팽한 실을 풀 때 실 끝이 그리는 궤적으로, 두 기어가 맞물릴 때 일정한 각속도 비와 일정한 작용선(Line of Action)을 유지합니다.\n2. 핵심 기하 관계식- 기준원 지름: d = m · z / cosβ- 이끝원 지름: d_a = d + 2m(h_a* + x)- 이뿌리원 지름: d_f = d - 2m(h_f* - x)- 표준 압력각: α = 20° (고부하용 25°, 정숙성 14.5°~17.5°)\n3. 언더컷 한계 잇수표준 평기어(α=20°, h_a*=1.0)의 이론적 최소 잇수는 z_min = 2 / sin²(20°) ≈ 17.1 (실용 18매)이며, 잇수가 작을 경우 양(+)전위(x > 0)를 적용하여 언더컷을 방지합니다.\n\n    설계 기준 (A안)\n\n      표준 전위계수 적용 (x = 0)\n      물림률 εα ≥ 1.4 확보\n\n    개선 검토 (B안)\n\n      전위 적용으로 언더컷 방지\n      굽힘강도 및 면압강도 밸런스 향상\n\n      항목\n      기호\n      기준값\n      비고\n\n      모듈\n      m\n      2.000 mm\n      KS B 1406\n\n      압력각\n      α\n      20°\n      표준 인볼루트\n\n      전위계수\n      x\n      +0.250\n      강도 보강\n\n1. 핵심 설계 개요\n기어 치형 설계 및 물림률 검토를 위한 주요 기준과 설계 목표를 정리합니다.\n\n  CHECK POINT: 도면 치수 공차와 열처리 변형 여유를 반드시 함께 검증하세요.\n\n[Page 2]\n1. 인볼루트 곡선 원리기초원(Base Circle, d_b = d·cosα)에서 팽팽한 실을 풀 때 실 끝이 그리는 궤적으로, 두 기어가 맞물릴 때 일정한 각속도 비와 일정한 작용선(Line of Action)을 유지합니다.\n2. 핵심 기하 관계식- 기준원 지름: d = m · z / cosβ- 이끝원 지름: d_a = d + 2m(h_a* + x)- 이뿌리원 지름: d_f = d - 2m(h_f* - x)- 표준 압력각: α = 20° (고부하용 25°, 정숙성 14.5°~17.5°)\n3. 언더컷 한계 잇수표준 평기어(α=20°, h_a*=1.0)의 이론적 최소 잇수는 z_min = 2 / sin²(20°) ≈ 17.1 (실용 18매)이며, 잇수가 작을 경우 양(+)전위(x > 0)를 적용하여 언더컷을 방지합니다.\n\n[Page 3]\n1. 인볼루트 곡선 원리기초원(Base Circle, d_b = d·cosα)에서 팽팽한 실을 풀 때 실 끝이 그리는 궤적으로, 두 기어가 맞물릴 때 일정한 각속도 비와 일정한 작용선(Line of Action)을 유지합니다.\n2. 핵심 기하 관계식- 기준원 지름: d = m · z / cosβ- 이끝원 지름: d_a = d + 2m(h_a* + x)- 이뿌리원 지름: d_f = d - 2m(h_f* - x)- 표준 압력각: α = 20° (고부하용 25°, 정숙성 14.5°~17.5°)\n3. 언더컷 한계 잇수표준 평기어(α=20°, h_a*=1.0)의 이론적 최소 잇수는 z_min = 2 / sin²(20°) ≈ 17.1 (실용 18매)이며, 잇수가 작을 경우 양(+)전위(x > 0)를 적용하여 언더컷을 방지합니다.",
+      "updatedAt": "2026-11-29",
+      "htmlPages": [
+        {
+          "id": "pg-1795928146729-2g8o",
+          "title": "",
+          "html": "<h2>1. 핵심 설계 개요</h2>\n<p>기어 치형 설계 및 물림률 검토를 위한 주요 기준과 설계 목표를 정리합니다.</p>\n<p>1. 인볼루트 곡선 원리<br />기초원(Base Circle, d_b = d·cosα)에서 팽팽한 실을 풀 때 실 끝이 그리는 궤적으로, 두 기어가 맞물릴 때 일정한 각속도 비와 일정한 작용선(Line of Action)을 유지합니다.</p>\n<p>2. 핵심 기하 관계식<br />- 기준원 지름: d = m · z / cosβ<br />- 이끝원 지름: d_a = d + 2m(h_a* + x)<br />- 이뿌리원 지름: d_f = d - 2m(h_f* - x)<br />- 표준 압력각: α = 20° (고부하용 25°, 정숙성 14.5°~17.5°)</p>\n<p>3. 언더컷 한계 잇수<br />표준 평기어(α=20°, h_a*=1.0)의 이론적 최소 잇수는 z_min = 2 / sin²(20°) ≈ 17.1 (실용 18매)이며, 잇수가 작을 경우 양(+)전위(x &gt; 0)를 적용하여 언더컷을 방지합니다.</p>\n<div style=\"display:flex; gap:16px; margin-top:12px;\">\n  <div style=\"flex:1; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:14px;\">\n    <h3>설계 기준 (A안)</h3>\n    <ul>\n      <li>표준 전위계수 적용 (x = 0)</li>\n      <li>물림률 εα ≥ 1.4 확보</li>\n    </ul>\n  </div>\n  <div style=\"flex:1; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:14px;\">\n    <h3>개선 검토 (B안)</h3>\n    <ul>\n      <li>전위 적용으로 언더컷 방지</li>\n      <li>굽힘강도 및 면압강도 밸런스 향상</li>\n    </ul>\n  </div>\n</div>\n<table>\n  <thead>\n    <tr>\n      <th>항목</th>\n      <th>기호</th>\n      <th>기준값</th>\n      <th>비고</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td>모듈</td>\n      <td>m</td>\n      <td>2.000 mm</td>\n      <td>KS B 1406</td>\n    </tr>\n    <tr>\n      <td>압력각</td>\n      <td>α</td>\n      <td>20°</td>\n      <td>표준 인볼루트</td>\n    </tr>\n    <tr>\n      <td>전위계수</td>\n      <td>x</td>\n      <td>+0.250</td>\n      <td>강도 보강</td>\n    </tr>\n  </tbody>\n</table>\n<h2>1. 핵심 설계 개요</h2>\n<p>기어 치형 설계 및 물림률 검토를 위한 주요 기준과 설계 목표를 정리합니다.</p>\n<div style=\"background:#fffbeb; border:1px solid #fcd34d; border-left:4px solid #d97706; border-radius:6px; padding:12px 14px;\">\n  <strong>CHECK POINT:</strong> 도면 치수 공차와 열처리 변형 여유를 반드시 함께 검증하세요.\n</div>"
+        },
+        {
+          "id": "basic-1-p1",
+          "title": "",
+          "html": "<p>1. 인볼루트 곡선 원리<br />기초원(Base Circle, d_b = d·cosα)에서 팽팽한 실을 풀 때 실 끝이 그리는 궤적으로, 두 기어가 맞물릴 때 일정한 각속도 비와 일정한 작용선(Line of Action)을 유지합니다.</p>\n<p>2. 핵심 기하 관계식<br />- 기준원 지름: d = m · z / cosβ<br />- 이끝원 지름: d_a = d + 2m(h_a* + x)<br />- 이뿌리원 지름: d_f = d - 2m(h_f* - x)<br />- 표준 압력각: α = 20° (고부하용 25°, 정숙성 14.5°~17.5°)</p>\n<p>3. 언더컷 한계 잇수<br />표준 평기어(α=20°, h_a*=1.0)의 이론적 최소 잇수는 z_min = 2 / sin²(20°) ≈ 17.1 (실용 18매)이며, 잇수가 작을 경우 양(+)전위(x &gt; 0)를 적용하여 언더컷을 방지합니다.</p>"
+        },
+        {
+          "id": "pg-1795928197245-sjwl",
+          "title": "",
+          "html": "<p>1. 인볼루트 곡선 원리<br />기초원(Base Circle, d_b = d·cosα)에서 팽팽한 실을 풀 때 실 끝이 그리는 궤적으로, 두 기어가 맞물릴 때 일정한 각속도 비와 일정한 작용선(Line of Action)을 유지합니다.</p>\n<p>2. 핵심 기하 관계식<br />- 기준원 지름: d = m · z / cosβ<br />- 이끝원 지름: d_a = d + 2m(h_a* + x)<br />- 이뿌리원 지름: d_f = d - 2m(h_f* - x)<br />- 표준 압력각: α = 20° (고부하용 25°, 정숙성 14.5°~17.5°)</p>\n<p>3. 언더컷 한계 잇수<br />표준 평기어(α=20°, h_a*=1.0)의 이론적 최소 잇수는 z_min = 2 / sin²(20°) ≈ 17.1 (실용 18매)이며, 잇수가 작을 경우 양(+)전위(x &gt; 0)를 적용하여 언더컷을 방지합니다.</p>"
+        }
+      ],
+      "slideSize": "16:9"
+    },
+    {
+      "id": "basic-2",
+      "title": "전위 계수 및 백래시 설계 (Profile Shift & Backlash)",
+      "content": "1. 전위 기어(Profile Shifted Gear) 목적\n- 소잇수 기어의 언더컷 방지 및 치뿌리 굽힘강도 보강\n- 중심거리(Center Distance) 조정 및 맞물림률 최적화\n- 피니언과 기어 간 비끄러짐률(Specific Sliding) 균등화\n\n2. 원주 백래시(j_t) 권장 범위\n- 정밀 동력 전달 (m 1.5~3.0): 0.04 ~ 0.10 mm\n- 일반 감속기 (m 3.0~6.0): 0.10 ~ 0.18 mm\n- 열팽창 및 윤활유막 확보를 위해 최소 백래시 확보 필수.",
+      "updatedAt": "2026-11-28"
+    },
+    {
+      "id": "basic-3",
+      "title": "물림률 및 치면 접촉 해석 (Contact Ratio)",
+      "content": "1. 정면 물림률 (ε_α)\n정숙한 연속 운전을 위해 최소 ε_α ≥ 1.2 이상, 저소음 고속 기어는 ε_α ≥ 1.4~1.6 이상을 권장합니다.\n\n2. 헬리컬 기어 총 물림률 (ε_γ = ε_α + ε_β)\n잇줄 방향 물림률 ε_β = (b · sinβ) / (π · m_n)이 추가되어 하중 분산 및 소음 저감(NVH)에 유리합니다. (축방향 추력 고려 필수)",
+      "updatedAt": "2026-11-28"
+    }
+  ],
+  "mfgItems": [
+    {
+      "id": "mfg-1",
+      "title": "황삭/정삭 가공 공법 선정 (Hobbing, Shaping & Broaching)",
+      "content": "1. 호빙 (Gear Hobbing)\n- 외접 평기어, 헬리컬 기어, 외측 스플라인 양산의 표준 공법\n- 연속 창성 가공으로 피치 정밀도와 생산성이 우수함 (단, 숄더 간섭부 주의)\n\n2. 셰이핑 (Gear Shaping)\n- 내치 기어, 내측 스플라인(IN), 2단 클러스터 기어 등 호브 진입이 불가능한 형상에 적용\n\n3. 브로칭 (Broaching)\n- 내측 스플라인 대량 생산 시 1패스 고정밀 가공 가능 (초기 공구비 높음).",
+      "updatedAt": "2026-11-28"
+    },
+    {
+      "id": "mfg-2",
+      "title": "침탄 열처리 변형 및 연삭 여유 관리",
+      "content": "1. 침탄·소입(Carburizing & Quenching) 변형 특성\n- 소재(SCM420H, SNCM420H 등)의 조직 변태로 인해 내경 수축/타원 변형, 치형 압력각 변화(Pressure Angle Drift), 치선 비틀림(Helix Unwinding) 발생\n- 목표 표면 경도: 58 ~ 62 HRC, 유효 경화 깊이(ECD): 모듈에 따라 0.4 ~ 1.2 mm\n\n2. 치면 연삭 (Gear Grinding) 여유 설정\n- 편측 연삭 여유: m 1.5~3.0 기준 0.06 ~ 0.12 mm/flank 부여\n- 열처리 전/후 오버핀(MOP) 및 흔들림 데이터를 축적하여 전가공 보정치(Pre-shave / Pre-grind allowance) 피드백 필수.",
+      "updatedAt": "2026-11-28"
+    },
+    {
+      "id": "mfg-3",
+      "title": "오버핀(MOP) 및 걸치기 이두께(Wk) 공정 검사 기준",
+      "content": "1. 가공 현장 측정 관리\n- 호빙/셰이핑 직후: 걸치기 이두께(Span Measurement, W_k)로 신속 측정 (외경 오차에 무관)\n- 내경 스플라인(IN) 및 소형 피니언: 핀 게이지(Pin Dia)를 이용한 오버핀(MOP) / 비트윈핀(MBP) 측정 적용\n\n2. 측정 핀 직경 선정\n- 외치 기어: d_p ≈ 1.728 · m (스플라인 EX: 1.92 · m)\n- 내치 스플라인: d_p ≈ 1.44 · m (피치원 부근 접촉되도록 선정).",
+      "updatedAt": "2026-11-28"
+    }
+  ],
+  "gears": [
+    {
+      "id": "gear-1",
+      "project": "EV 감속기 프로젝트",
+      "moduleName": "1차 감속 모듈",
+      "partNumber": "EV-G1-001",
+      "gearName": "Input Drive Pinion",
+      "gearType": "인볼루트",
+      "specs": {
+        "module": 2.25,
+        "teeth": 21,
+        "pressureAngle": 20,
+        "helixAngle": 18,
+        "profileShift": 0.25,
+        "faceWidth": 28,
+        "addendumCoef": 1,
+        "dedendumCoef": 1.25,
+        "backlash": 0.06,
+        "boreDiameter": 22,
+        "mateTeeth": 63,
+        "shaftAngle": 90,
+        "splineRootType": "Fillet Root"
+      },
+      "toolNote": "",
+      "heatEntries": [
+        {
+          "id": "ht-1",
+          "label": "오버핀 치수 (MOP)",
+          "unit": "mm",
+          "beforeHT": 55.412,
+          "afterHT": 55.448,
+          "afterMachining": 55.28
+        },
+        {
+          "id": "ht-2",
+          "label": "내경 (Bore ID)",
+          "unit": "mm",
+          "beforeHT": 21.91,
+          "afterHT": 21.885,
+          "afterMachining": 22.005
+        },
+        {
+          "id": "ht-3",
+          "label": "흔들림 (Runout)",
+          "unit": "μm",
+          "beforeHT": 12,
+          "afterHT": 34,
+          "afterMachining": 8
+        }
+      ],
+      "compEntries": [
+        {
+          "id": "cmp-1",
+          "label": "정삭 연삭 타겟 (d_p=4.0)",
+          "mode": "pin_to_thickness",
+          "pinDiaMm": 4,
+          "toothThicknessMm": 3.705,
+          "mopMm": 55.28,
+          "note": "열처리 후 연삭 기준치",
+          "updatedAt": "2026-11-28"
+        }
+      ],
+      "createdAt": "2026-11-28"
+    },
+    {
+      "id": "gear-2",
+      "project": "EV 감속기 프로젝트",
+      "moduleName": "출력 스플라인 모듈",
+      "partNumber": "EV-SP-002",
+      "gearName": "Output Shaft Spline",
+      "gearType": "스플라인(EX)",
+      "specs": {
+        "module": 1.5,
+        "teeth": 24,
+        "pressureAngle": 30,
+        "helixAngle": 0,
+        "profileShift": 0,
+        "faceWidth": 32,
+        "addendumCoef": 0.5,
+        "dedendumCoef": 0.75,
+        "backlash": 0.03,
+        "boreDiameter": 16,
+        "mateTeeth": 24,
+        "shaftAngle": 90,
+        "splineRootType": "Fillet Root"
+      },
+      "toolNote": "",
+      "heatEntries": [
+        {
+          "id": "ht-4",
+          "label": "오버핀 (M_Re)",
+          "unit": "mm",
+          "beforeHT": 39.12,
+          "afterHT": 39.145,
+          "afterMachining": 39.145
+        }
+      ],
+      "compEntries": [],
+      "createdAt": "2026-11-28"
+    },
+    {
+      "id": "gear-3",
+      "project": "산업용 서보 액추에이터",
+      "moduleName": "출력 스플라인 모듈",
+      "partNumber": "SV-SP-003",
+      "gearName": "Ring Coupling Sleeve",
+      "gearType": "스플라인(IN)",
+      "specs": {
+        "module": 1.5,
+        "teeth": 24,
+        "pressureAngle": 30,
+        "helixAngle": 0,
+        "profileShift": 0,
+        "faceWidth": 26,
+        "addendumCoef": 0.5,
+        "dedendumCoef": 0.75,
+        "backlash": 0.03,
+        "boreDiameter": 48,
+        "mateTeeth": 24,
+        "shaftAngle": 90,
+        "splineRootType": "Fillet Root"
+      },
+      "toolNote": "",
+      "heatEntries": [
+        {
+          "id": "ht-5",
+          "label": "핀간 거리 (M_Ri)",
+          "unit": "mm",
+          "beforeHT": 33.85,
+          "afterHT": 33.822,
+          "afterMachining": 33.865
+        }
+      ],
+      "compEntries": [],
+      "createdAt": "2026-11-28"
+    },
+    {
+      "id": "gear-4",
+      "project": "차동장치 (Differential)",
+      "moduleName": "베벨 디퍼렌셜 모듈",
+      "partNumber": "DF-BV-004",
+      "gearName": "Diff Spider Pinion",
+      "gearType": "베벨기어",
+      "specs": {
+        "module": 3,
+        "teeth": 14,
+        "pressureAngle": 20,
+        "helixAngle": 0,
+        "profileShift": 0.15,
+        "faceWidth": 18,
+        "addendumCoef": 1,
+        "dedendumCoef": 1.25,
+        "backlash": 0.1,
+        "boreDiameter": 14,
+        "mateTeeth": 28,
+        "shaftAngle": 90,
+        "splineRootType": "Flat Root"
+      },
+      "toolNote": "",
+      "heatEntries": [],
+      "compEntries": [],
+      "createdAt": "2026-11-28"
+    }
+  ],
+  "refItems": [
+    {
+      "id": "ref-1",
+      "code": "ISO 1328-1 / KS B 1405",
+      "title": "원통 기어 정밀도 등급 기준 (Cylindrical Gear Accuracy)",
+      "category": "정밀도 규격",
+      "content": "• 등급 체계: Class 0 (최고 정밀) ~ Class 12 (일반)\n• 주요 관리 항목:\n  - f_pt : 단일 피치 오차 (Single pitch deviation)\n  - F_p  : 누적 피치 오차 (Total cumulative pitch deviation)\n  - F_α  : 전체 치형 오차 (Total profile deviation)\n  - F_β  : 전체 치선 오차 (Total helix deviation)\n  - F_r  : 치홈 흔들림 (Runout)\n\n• 공정별 일반 달성 등급:\n  - 호빙 / 셰이핑 황·정삭: ISO 7 ~ 9등급\n  - 쉐이빙(Shaving) 가공: ISO 6 ~ 7등급\n  - 열처리 후 치면 연삭(Grinding): ISO 4 ~ 6등급 (EV 감속기 요구 수준)",
+      "updatedAt": "2026-11-28"
+    },
+    {
+      "id": "ref-2",
+      "code": "ISO 4156 / DIN 5480 / ANSI B92.1",
+      "title": "인볼루트 스플라인 표준 규격 비교",
+      "category": "스플라인 규격",
+      "content": "1. ISO 4156 (미터법 인볼루트 스플라인)\n  - 표준 압력각: 30° (Flat Root / Fillet Root), 37.5°, 45°\n  - 모듈 범위: 0.25 ~ 10 mm\n  - 공차 등급: 4, 5, 6, 7등급 (끼워맞춤 등급 H/h, H/f, H/e, H/d)\n\n2. DIN 5480 (독일 기준 원 중심 스플라인)\n  - 기준 외경(Reference Diameter)을 정수화하여 베어링/실과 호환성 우수\n  - 표준 압력각: 30°, 기본 치높이 0.45m / 0.55m\n\n3. ANSI B92.1 (인치법 스플라인)\n  - Diametral Pitch(DP) 기반 표기 (예: 16/32 DP = Stub tooth)",
+      "updatedAt": "2026-11-28"
+    },
+    {
+      "id": "ref-3",
+      "code": "ISO 53 / KS B 1401",
+      "title": "표준 인볼루트 기본 랙 치형 (Basic Rack Profile)",
+      "category": "기초 치형",
+      "content": "• 프로파일 A (표준 동력 전달용):\n  - 압력각 α_p = 20°, 이끝높이 계수 h_a* = 1.0, 이뿌리높이 계수 h_f* = 1.25, 이뿌리 둥글기 ρ_f* = 0.38\n• 프로파일 B / C / D (저소음 및 고강도용):\n  - 프로파일 C: h_f* = 1.40, ρ_f* = 0.39 (치뿌리 굽힘 피로강도 향상, 셰이빙/연삭 여유 확보)\n  - 스터브 치형(Stub): h_a* = 0.80, h_f* = 1.00 (충격 하중용)\n\n• 인볼루트 함수: inv(α) = tan(α) - α (rad)\n  - inv(20°) = 0.01490438 rad\n  - inv(30°) = 0.05375149 rad\n  - inv(14.5°) = 0.00554484 rad",
+      "updatedAt": "2026-11-28"
+    },
+    {
+      "id": "ref-4",
+      "code": "AGMA 2015-1-A01 / ISO 23509",
+      "title": "AGMA 정밀도 및 베벨기어 기하 규격",
+      "category": "강도·베벨 규격",
+      "content": "• AGMA 2015-1-A01 (신규 등급 체계):\n  - Grade A2 ~ A11 (숫자가 작을수록 고정밀, 구 AGMA 2000 Q15~Q5에 대응)\n  - ISO 1328과 실질적으로 정합된 오차 정의 사용\n\n• ISO 23509 (베벨 및 하이포이드 기어 기하학):\n  - 직교축(Σ = 90°) 피치 원추각: tan(δ₁) = z₁ / z₂\n  - 바깥 원추 거리: R_e = d_e / (2 · sin δ)\n  - Tredgold 근사 (등가 평기어 잇수): z_v = z / cos δ (2D 치형 검토 기준)",
+      "updatedAt": "2026-11-28"
+    },
+    {
+      "id": "ref-5",
+      "code": "Over-Pin & Span Formulas",
+      "title": "오버핀(MOP) 및 걸치기 이두께(Wk) 계산 공식집",
+      "category": "측정 공식",
+      "content": "1. 외치 기어 오버핀 (External Over-Pin)\n  inv(φ_p) = s/d + inv(α_t) + d_p/d_b - π/z\n  - 짝수 잇수: M = d_b / cos(φ_p) + d_p\n  - 홀수 잇수: M = (d_b / cos(φ_p)) · cos(90°/z) + d_p\n\n2. 내치 스플라인 비트윈핀 (Internal Between-Pins)\n  inv(φ_i) = e/d + inv(α) - d_p/d_b\n  - 짝수 잇수: M = d_b / cos(φ_i) - d_p\n  - 홀수 잇수: M = (d_b / cos(φ_i)) · cos(90°/z) - d_p\n\n3. 걸치기 이두께 (Base Tangent Length W_k)\n  W_k = m · cos(α) · [ π(k - 0.5) + z · inv(α_t) ] + 2 · x · m · sin(α)\n  (단위 변환: 1 inch = 25.4 mm)",
+      "updatedAt": "2026-11-28"
+    }
+  ],
+  "shapes": [],
+  "settings": {
+    "accentColor": "#2563eb",
+    "darkMode": false,
+    "ciLogoDataUrl": "",
+    "ciName": "",
+    "showCiInHeader": true,
+    "bannerDataUrl": "",
+    "showBanner": true,
+    "password": "0000",
+    "requirePasswordOnEdit": true,
+    "slideSettings": {
+      "backgroundColor": "#ffffff",
+      "backgroundPattern": "none",
+      "backgroundImageDataUrl": "",
+      "backgroundImageOpacity": 0.2,
+      "headerBgColor": "#0f172a",
+      "headerTextColor": "#ffffff",
+      "showHeaderBar": true,
+      "showAccentBar": true,
+      "showFooter": true,
+      "footerText": "",
+      "defaultSlideSize": "16:9"
+    }
+  }
+}
