@@ -45,8 +45,25 @@
   ],
   "basicItems": [
     {
+      "id": "basicItems-1795959553613",
+      "groupName": "TERMS",
+      "title": "DMZ (Demilitarized Zone)",
+      "content": "",
+      "slideSize": "16:9",
+      "htmlPages": [
+        {
+          "id": "pg-1795959553613",
+          "title": "",
+          "html": ""
+        }
+      ],
+      "imageId": "",
+      "imageUrl": "",
+      "updatedAt": "2026-11-29"
+    },
+    {
       "id": "basic-1",
-      "groupName": "TERMS SUMMARY",
+      "groupName": "TERMS",
       "title": "인볼루트 치형 기초 (Involute Tooth Profile)",
       "content": "1. 인볼루트 곡선 원리\n기초원(Base Circle, d_b = d·cosα)에서 팽팽한 실을 풀 때 실 끝이 그리는 궤적으로, 두 기어가 맞물릴 때 일정한 각속도 비와 일정한 작용선(Line of Action)을 유지합니다.\n\n2. 핵심 기하 관계식\n- 기준원 지름: d = m · z / cosβ\n- 이끝원 지름: d_a = d + 2m(h_a* + x)\n- 이뿌리원 지름: d_f = d - 2m(h_f* - x)\n- 표준 압력각: α = 20° (고부하용 25°, 정숙성 14.5°~17.5°)\n\n3. 언더컷 한계 잇수\n표준 평기어(α=20°, h_a*=1.0)의 이론적 최소 잇수는 z_min = 2 / sin²(20°) ≈ 17.1 (실용 18매)이며, 잇수가 작을 경우 양(+)전위(x > 0)를 적용하여 언더컷을 방지합니다.",
       "slideSize": "16:9",
@@ -56,7 +73,7 @@
     },
     {
       "id": "basic-2",
-      "groupName": "TERMS SUMMARY",
+      "groupName": "TERMS",
       "title": "전위 계수 및 백래시 설계 (Profile Shift & Backlash)",
       "content": "1. 전위 기어(Profile Shifted Gear) 목적\n- 소잇수 기어의 언더컷 방지 및 치뿌리 굽힘강도 보강\n- 중심거리(Center Distance) 조정 및 맞물림률 최적화\n- 피니언과 기어 간 비끄러짐률(Specific Sliding) 균등화\n\n2. 원주 백래시(j_t) 권장 범위\n- 정밀 동력 전달 (m 1.5~3.0): 0.04 ~ 0.10 mm\n- 일반 감속기 (m 3.0~6.0): 0.10 ~ 0.18 mm\n- 열팽창 및 윤활유막 확보를 위해 최소 백래시 확보 필수.",
       "slideSize": "16:9",
@@ -66,7 +83,7 @@
     },
     {
       "id": "basic-3",
-      "groupName": "TERMS SUMMARY",
+      "groupName": "TERMS",
       "title": "물림률 및 치면 접촉 해석 (Contact Ratio)",
       "content": "1. 정면 물림률 (ε_α)\n정숙한 연속 운전을 위해 최소 ε_α ≥ 1.2 이상, 저소음 고속 기어는 ε_α ≥ 1.4~1.6 이상을 권장합니다.\n\n2. 헬리컬 기어 총 물림률 (ε_γ = ε_α + ε_β)\n잇줄 방향 물림률 ε_β = (b · sinβ) / (π · m_n)이 추가되어 하중 분산 및 소음 저감(NVH)에 유리합니다. (축방향 추력 고려 필수)",
       "slideSize": "16:9",
@@ -134,78 +151,132 @@
       "gearType": "베벨기어",
       "specs": {
         "faceWidth": 28,
-        "boreDiameter": 22,
-        "mateTeeth": 63,
-        "helixAngle": 0,
-        "splineRootType": "Fillet Root",
         "teeth": 20,
-        "profileShift": 0.25,
+        "shaftAngle": 90,
         "dedendumCoef": 1.25,
         "addendumCoef": 1,
+        "pressureAngle": 20,
         "backlash": 0.06,
+        "mateTeeth": 63,
+        "boreDiameter": 22,
+        "profileShift": 0.25,
+        "helixAngle": 0,
         "module": 2.25,
-        "shaftAngle": 90,
-        "pressureAngle": 20
+        "splineRootType": "Fillet Root"
       },
       "subGears": [
         {
           "label": "기어 1",
           "specs": {
-            "splineRootType": "Fillet Root",
-            "teeth": 20,
-            "module": 2.25,
-            "helixAngle": 0,
-            "backlash": 0.06,
-            "shaftAngle": 90,
             "boreDiameter": 22,
-            "addendumCoef": 1,
-            "dedendumCoef": 1.25,
+            "splineRootType": "Fillet Root",
             "pressureAngle": 20,
-            "profileShift": 0.25,
             "mateTeeth": 63,
-            "faceWidth": 28
+            "module": 2.25,
+            "profileShift": 0.25,
+            "backlash": 0.06,
+            "helixAngle": 0,
+            "shaftAngle": 90,
+            "faceWidth": 28,
+            "dedendumCoef": 1.25,
+            "addendumCoef": 1,
+            "teeth": 20
           },
-          "gearType": "베벨기어",
-          "id": "gear-1-g1"
+          "id": "gear-1-g1",
+          "gearType": "베벨기어"
         }
       ],
       "toolNote": "",
+      "toolDesigns": [
+        {
+          "toolCode": "HOB-M2.25",
+          "hobSpecs": {
+            "leadAngle": 1.996,
+            "module": 2.25,
+            "cutType": "finishing",
+            "hobAddendum": 2.707,
+            "stockPerFlank": 0,
+            "outerDia": 70,
+            "autoSyncThickness": true,
+            "hobDedendum": 2.588,
+            "hobLength": 70,
+            "radialShift": 0,
+            "gashes": 12,
+            "boreDia": 27,
+            "protuberanceHeight": 0,
+            "protuberance": 0,
+            "starts": 1,
+            "tipRadius": 0.788,
+            "hobToothThickness": 3.564,
+            "hand": "RH",
+            "pressureAngle": 20
+          },
+          "id": "tool-1795959683457-9403",
+          "note": "",
+          "toolType": "GENERATING",
+          "updatedAt": "2026-11-29",
+          "toolName": "HOB-Input Drive Pinion",
+          "elementId": "gear-1-g1",
+          "createdAt": "2026-11-29",
+          "linkedGear": {
+            "outerDia": 50.361,
+            "pitchDia": 45,
+            "teeth": 20,
+            "gearName": "Input Drive Pinion",
+            "profileShift": 0.25,
+            "rootDia": 40.711,
+            "helixAngle": 0,
+            "toothThickness": 3.914,
+            "elementLabel": "기어 1",
+            "tifDia": 42.286,
+            "baseDia": 42.286,
+            "partId": "gear-1",
+            "gearType": "베벨기어",
+            "module": 2.25,
+            "pressureAngle": 20,
+            "elementId": "gear-1-g1",
+            "partNumber": "",
+            "measurePinDia": 3.888,
+            "faceWidth": 28
+          }
+        }
+      ],
       "heatEntries": [
         {
-          "afterHT": 55.448,
-          "unit": "mm",
+          "label": "오버핀 치수 (MOP)",
           "beforeHT": 55.412,
           "afterMachining": 55.28,
+          "afterHT": 55.448,
           "id": "ht-1",
-          "label": "오버핀 치수 (MOP)"
+          "unit": "mm"
         },
         {
-          "afterMachining": 22.005,
-          "unit": "mm",
-          "id": "ht-2",
           "beforeHT": 21.91,
+          "afterMachining": 22.005,
+          "afterHT": 21.885,
           "label": "내경 (Bore ID)",
-          "afterHT": 21.885
+          "unit": "mm",
+          "id": "ht-2"
         },
         {
-          "afterMachining": 8,
-          "label": "흔들림 (Runout)",
+          "unit": "μm",
+          "beforeHT": 12,
           "id": "ht-3",
           "afterHT": 34,
-          "beforeHT": 12,
-          "unit": "μm"
+          "label": "흔들림 (Runout)",
+          "afterMachining": 8
         }
       ],
       "compEntries": [
         {
-          "updatedAt": "2026-11-28",
-          "label": "정삭 연삭 타겟 (d_p=4.0)",
-          "pinDiaMm": 4,
-          "note": "열처리 후 연삭 기준치",
           "mopMm": 55.28,
-          "id": "cmp-1",
           "toothThicknessMm": 3.705,
-          "mode": "pin_to_thickness"
+          "note": "열처리 후 연삭 기준치",
+          "id": "cmp-1",
+          "pinDiaMm": 4,
+          "mode": "pin_to_thickness",
+          "updatedAt": "2026-11-28",
+          "label": "정삭 연삭 타겟 (d_p=4.0)"
         }
       ],
       "createdAt": "2026-11-28"
@@ -218,29 +289,29 @@
       "gearName": "Output Shaft Spline",
       "gearType": "스플라인(EX)",
       "specs": {
-        "shaftAngle": 90,
-        "module": 1.5,
-        "teeth": 24,
-        "dedendumCoef": 0.75,
-        "profileShift": 0,
         "helixAngle": 0,
-        "pressureAngle": 30,
+        "mateTeeth": 24,
+        "teeth": 24,
+        "module": 1.5,
         "splineRootType": "Fillet Root",
         "addendumCoef": 0.5,
-        "boreDiameter": 16,
-        "mateTeeth": 24,
+        "dedendumCoef": 0.75,
         "faceWidth": 32,
-        "backlash": 0.03
+        "boreDiameter": 16,
+        "profileShift": 0,
+        "pressureAngle": 30,
+        "backlash": 0.03,
+        "shaftAngle": 90
       },
       "toolNote": "",
       "heatEntries": [
         {
-          "afterHT": 39.145,
           "beforeHT": 39.12,
-          "unit": "mm",
-          "id": "ht-4",
           "afterMachining": 39.145,
-          "label": "오버핀 (M_Re)"
+          "unit": "mm",
+          "label": "오버핀 (M_Re)",
+          "afterHT": 39.145,
+          "id": "ht-4"
         }
       ],
       "compEntries": [],
@@ -254,29 +325,29 @@
       "gearName": "Ring Coupling Sleeve",
       "gearType": "스플라인(IN)",
       "specs": {
-        "boreDiameter": 48,
-        "teeth": 24,
-        "profileShift": 0,
-        "dedendumCoef": 0.75,
-        "helixAngle": 0,
         "addendumCoef": 0.5,
+        "dedendumCoef": 0.75,
         "mateTeeth": 24,
-        "faceWidth": 26,
+        "helixAngle": 0,
         "splineRootType": "Fillet Root",
-        "shaftAngle": 90,
         "pressureAngle": 30,
+        "faceWidth": 26,
+        "profileShift": 0,
+        "boreDiameter": 48,
+        "shaftAngle": 90,
+        "backlash": 0.03,
         "module": 1.5,
-        "backlash": 0.03
+        "teeth": 24
       },
       "toolNote": "",
       "heatEntries": [
         {
-          "afterHT": 33.822,
-          "unit": "mm",
-          "label": "핀간 거리 (M_Ri)",
-          "id": "ht-5",
           "beforeHT": 33.85,
-          "afterMachining": 33.865
+          "unit": "mm",
+          "afterHT": 33.822,
+          "id": "ht-5",
+          "afterMachining": 33.865,
+          "label": "핀간 거리 (M_Ri)"
         }
       ],
       "compEntries": [],
@@ -290,19 +361,19 @@
       "gearName": "Diff Spider Pinion",
       "gearType": "인볼루트",
       "specs": {
-        "module": 3,
-        "pressureAngle": 20,
-        "splineRootType": "Flat Root",
-        "shaftAngle": 90,
-        "backlash": 0.1,
-        "boreDiameter": 14,
-        "helixAngle": 0,
-        "dedendumCoef": 1.25,
-        "profileShift": 0.15,
         "mateTeeth": 28,
-        "teeth": 14,
+        "backlash": 0.1,
+        "shaftAngle": 90,
+        "splineRootType": "Flat Root",
         "addendumCoef": 1,
-        "faceWidth": 18
+        "dedendumCoef": 1.25,
+        "teeth": 14,
+        "faceWidth": 18,
+        "helixAngle": 0,
+        "profileShift": 0.15,
+        "pressureAngle": 20,
+        "boreDiameter": 14,
+        "module": 3
       },
       "toolNote": "",
       "heatEntries": [],
@@ -315,125 +386,67 @@
       "moduleName": "IGB",
       "partNumber": "HTA8057XXXX",
       "gearName": "IGB GEAR",
-      "gearType": "스플라인(EX)",
+      "gearType": "베벨기어",
       "specs": {
         "helixAngle": 0,
-        "dedendumCoef": 0.75,
-        "profileShift": 0,
-        "teeth": 29,
-        "addendumCoef": 0.5,
-        "boreDiameter": 16,
-        "fineTuneTolerances": {
-          "toothThickness": {
-            "max": "2.402",
-            "min": "2.369"
-          },
-          "tipDia": {
-            "max": "47.625",
-            "min": "47.498"
-          },
-          "rootDia": {
-            "max": "42.419",
-            "min": "42.292"
-          },
-          "overPin": {
-            "max": "49.572",
-            "min": "49.491"
-          },
-          "sap": {
-            "max": "44.002"
-          }
-        },
-        "fineTune": {
-          "tipDia": 47.562,
-          "overPin": 49.5315,
-          "measurePinDia": 2.743,
-          "toothThickness": 2.3855,
-          "sap": 44.002,
-          "rootDia": 42.355
-        },
-        "filletRootRadius": 0.958,
-        "pressureAngle": 20,
-        "backlash": 0.05,
-        "module": 1.5875,
         "faceWidth": 24,
+        "module": 1.5875,
+        "backlash": 0.05,
+        "profileShift": 0,
+        "pressureAngle": 20,
+        "boreDiameter": 16,
+        "filletRootRadius": 0.958,
+        "teeth": 29,
+        "splineRootType": "Fillet Root",
         "shaftAngle": 90,
-        "mateTeeth": 48,
-        "splineRootType": "Fillet Root"
+        "addendumCoef": 1,
+        "dedendumCoef": 1.25,
+        "mateTeeth": 48
       },
       "subGears": [
         {
           "id": "gear-1795876213993-gmx1syzcx",
-          "specs": {
-            "teeth": 29,
-            "fineTune": {
-              "sap": 44.002,
-              "tipDia": 47.562,
-              "overPin": 49.5315,
-              "measurePinDia": 2.743,
-              "toothThickness": 2.3855,
-              "rootDia": 42.355
-            },
-            "filletRootRadius": 0.958,
-            "backlash": 0.05,
-            "mateTeeth": 48,
-            "faceWidth": 24,
-            "helixAngle": 0,
-            "splineRootType": "Fillet Root",
-            "boreDiameter": 16,
-            "module": 1.5875,
-            "fineTuneTolerances": {
-              "sap": {
-                "max": "44.002"
-              },
-              "rootDia": {
-                "max": "42.419",
-                "min": "42.292"
-              },
-              "tipDia": {
-                "max": "47.625",
-                "min": "47.498"
-              },
-              "overPin": {
-                "max": "49.572",
-                "min": "49.491"
-              },
-              "toothThickness": {
-                "max": "2.402",
-                "min": "2.369"
-              }
-            },
-            "pressureAngle": 20,
-            "shaftAngle": 90,
-            "profileShift": 0,
-            "dedendumCoef": 0.75,
-            "addendumCoef": 0.5
-          },
-          "label": "EXTERNAL SPLINE",
-          "gearType": "스플라인(EX)"
-        },
-        {
-          "id": "gear-1795876213993-gmx1t1o5f",
-          "label": "BEVEL GEAR",
           "gearType": "베벨기어",
           "specs": {
+            "mateTeeth": 48,
+            "helixAngle": 0,
+            "profileShift": 0,
+            "boreDiameter": 16,
+            "module": 1.5875,
+            "filletRootRadius": 0.958,
+            "teeth": 29,
+            "backlash": 0.05,
+            "faceWidth": 24,
+            "dedendumCoef": 1.25,
+            "addendumCoef": 1,
+            "pressureAngle": 20,
+            "shaftAngle": 90,
+            "splineRootType": "Fillet Root"
+          },
+          "label": "EXTERNAL SPLINE"
+        },
+        {
+          "gearType": "베벨기어",
+          "id": "gear-1795876213993-gmx1t1o5f",
+          "label": "BEVEL GEAR",
+          "specs": {
+            "boreDiameter": 50,
             "splineRootType": "Fillet Root",
+            "profileShift": 0,
+            "helixAngle": 30,
+            "faceWidth": 26,
+            "backlash": 0.05,
+            "pressureAngle": 20,
             "bevelSpecs": {
               "faceAngleDeg": 91.75,
               "handOfSpiral": "RH"
             },
-            "mateTeeth": 33,
-            "helixAngle": 30,
-            "faceWidth": 26,
-            "dedendumCoef": 1.25,
-            "teeth": 43,
             "shaftAngle": 140,
-            "profileShift": 0,
+            "dedendumCoef": 1.25,
             "addendumCoef": 1,
-            "boreDiameter": 50,
-            "pressureAngle": 20,
-            "module": 4.2,
-            "backlash": 0.05
+            "teeth": 43,
+            "mateTeeth": 33,
+            "module": 4.2
           }
         }
       ],
@@ -448,126 +461,68 @@
       "moduleName": "IGB",
       "partNumber": "HTA8057XXXX",
       "gearName": "IGB PINION",
-      "gearType": "스플라인(EX)",
+      "gearType": "베벨기어",
       "specs": {
-        "faceWidth": 24,
-        "mateTeeth": 48,
         "module": 1.5875,
-        "filletRootRadius": 0.961,
-        "teeth": 28,
-        "shaftAngle": 90,
         "backlash": 0.05,
-        "pressureAngle": 20,
-        "fineTune": {
-          "toothThickness": 2.3855,
-          "measurePinDia": 2.743,
-          "rootDia": 40.707,
-          "overPin": 47.971,
-          "tipDia": 45.911,
-          "sap": 42.433
-        },
-        "helixAngle": 0,
-        "boreDiameter": 16,
-        "addendumCoef": 0.5,
         "splineRootType": "Fillet Root",
+        "faceWidth": 24,
+        "boreDiameter": 16,
+        "helixAngle": 0,
+        "filletRootRadius": 0.961,
         "profileShift": 0,
-        "dedendumCoef": 0.75,
-        "fineTuneTolerances": {
-          "toothThickness": {
-            "min": "2.369",
-            "max": "2.402"
-          },
-          "rootDia": {
-            "min": "40.707",
-            "max": "40.834"
-          },
-          "tipDia": {
-            "min": "45.911",
-            "max": "46.038"
-          },
-          "overPin": {
-            "min": "47.971",
-            "max": "48.051"
-          },
-          "sap": {
-            "max": "44.002"
-          }
-        }
+        "mateTeeth": 48,
+        "shaftAngle": 90,
+        "pressureAngle": 20,
+        "teeth": 28,
+        "dedendumCoef": 1.25,
+        "addendumCoef": 1
       },
       "subGears": [
         {
           "label": "EXTERNAL SPLINE",
+          "id": "gear-1795957448853-yb5n-g1",
           "specs": {
-            "addendumCoef": 0.5,
-            "module": 1.5875,
+            "backlash": 0.05,
             "profileShift": 0,
-            "dedendumCoef": 0.75,
-            "pressureAngle": 20,
             "mateTeeth": 48,
-            "faceWidth": 24,
-            "filletRootRadius": 0.961,
+            "boreDiameter": 16,
             "splineRootType": "Fillet Root",
             "shaftAngle": 90,
-            "teeth": 28,
-            "fineTune": {
-              "measurePinDia": 2.743,
-              "sap": 42.433,
-              "tipDia": 45.911,
-              "rootDia": 40.707,
-              "toothThickness": 2.3855,
-              "overPin": 47.971
-            },
-            "boreDiameter": 16,
-            "backlash": 0.05,
+            "module": 1.5875,
+            "dedendumCoef": 1.25,
+            "addendumCoef": 1,
+            "faceWidth": 24,
             "helixAngle": 0,
-            "fineTuneTolerances": {
-              "rootDia": {
-                "min": "40.707",
-                "max": "40.834"
-              },
-              "sap": {
-                "max": "44.002"
-              },
-              "tipDia": {
-                "min": "45.911",
-                "max": "46.038"
-              },
-              "toothThickness": {
-                "min": "2.369",
-                "max": "2.402"
-              },
-              "overPin": {
-                "min": "47.971",
-                "max": "48.051"
-              }
-            }
+            "filletRootRadius": 0.961,
+            "pressureAngle": 20,
+            "teeth": 28
           },
-          "gearType": "스플라인(EX)",
-          "id": "gear-1795957448853-yb5n-g1"
+          "gearType": "베벨기어"
         },
         {
           "specs": {
-            "splineRootType": "Fillet Root",
-            "teeth": 33,
-            "pressureAngle": 20,
-            "shaftAngle": 140,
-            "profileShift": 0,
-            "dedendumCoef": 1.25,
-            "addendumCoef": 1,
-            "helixAngle": 30,
-            "module": 4.2,
-            "mateTeeth": 43,
-            "boreDiameter": 60,
             "bevelSpecs": {
               "faceAngleDeg": 55.45,
-              "handOfSpiral": "LH",
-              "rootAngleDeg": 48.25
+              "rootAngleDeg": 48.25,
+              "handOfSpiral": "LH"
             },
+            "faceWidth": 26,
+            "shaftAngle": 140,
+            "dedendumCoef": 1.25,
+            "addendumCoef": 1,
             "backlash": 0.05,
-            "faceWidth": 26
+            "module": 4.2,
+            "boreDiameter": 60,
+            "profileShift": 0,
+            "splineRootType": "Fillet Root",
+            "mateTeeth": 43,
+            "helixAngle": 30,
+            "teeth": 33,
+            "pressureAngle": 20
           },
-          "gearType": "베벨기어",
           "label": "BEVEL PINION",
+          "gearType": "베벨기어",
           "id": "gear-1795957448853-yb5n-g2"
         }
       ],
@@ -640,19 +595,6 @@
     "showBanner": true,
     "password": "0000",
     "requirePasswordOnEdit": true,
-    "slideSettings": {
-      "backgroundColor": "#ffffff",
-      "backgroundPattern": "none",
-      "backgroundImageDataUrl": "",
-      "backgroundImageOpacity": 0.2,
-      "headerBgColor": "#0f172a",
-      "headerTextColor": "#ffffff",
-      "showHeaderBar": true,
-      "showAccentBar": true,
-      "showFooter": true,
-      "footerText": "",
-      "defaultSlideSize": "16:9"
-    },
     "diameterLineStyles": {
       "pcd": {
         "color": "#0891b2",
@@ -720,6 +662,19 @@
         "pattern": "dashed",
         "visible": true
       }
+    },
+    "slideSettings": {
+      "backgroundColor": "#ffffff",
+      "backgroundPattern": "none",
+      "backgroundImageDataUrl": "",
+      "backgroundImageOpacity": 0.2,
+      "headerBgColor": "#0f172a",
+      "headerTextColor": "#ffffff",
+      "showHeaderBar": true,
+      "showAccentBar": true,
+      "showFooter": true,
+      "footerText": "",
+      "defaultSlideSize": "16:9"
     }
   }
 }
