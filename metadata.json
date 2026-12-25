@@ -1,0 +1,8 @@
+{
+  "name": "A.GEAR",
+  "description": "부품 기어 가공 종합 웹 프로그램 — 기어 설계, 2D 모델링, 제조 검토, 열처리 변화량 및 가공 보정 통합 엔지니어링 워크벤치",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

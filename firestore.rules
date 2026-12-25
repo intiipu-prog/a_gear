@@ -1,0 +1,700 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && isVerified() && request.auth.uid == userId;
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.email is string
+        && data.email.size() <= 200
+        && data.displayName is string
+        && data.displayName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNote(data, userId) {
+      return data.keys().hasAll(['ownerId', 'menuType', 'order', 'title', 'content', 'updatedDate', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'menuType', 'order', 'groupName', 'title', 'content', 'slideSize', 'htmlPages', 'imageId', 'imageUrl', 'updatedDate', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && (data.menuType == 'BASIC' || data.menuType == 'MFG')
+        && (data.order is int || data.order is float)
+        && (!('groupName' in data) || (data.groupName is string && data.groupName.size() <= 100))
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && data.content is string
+        && data.content.size() <= 20000
+        && (!('slideSize' in data) || (data.slideSize is string && (data.slideSize == '16:9' || data.slideSize == '4:3')))
+        && (!('htmlPages' in data) || (data.htmlPages is list && data.htmlPages.size() <= 30 && (data.htmlPages.size() == 0 || data.htmlPages[0] is map)))
+        && (!('imageId' in data) || (data.imageId is string && data.imageId.size() <= 128))
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 350000))
+        && data.updatedDate is string
+        && data.updatedDate.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGear(data, userId) {
+      return data.keys().hasAll(['ownerId', 'order', 'project', 'moduleName', 'gearName', 'gearType', 'specs', 'toolNote', 'heatEntries', 'compEntries', 'createdDate', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'order', 'project', 'moduleName', 'partNumber', 'gearName', 'gearType', 'specs', 'subGears', 'ioInfo', 'excludedFromReview', 'isSample', 'toolNote', 'toolDesigns', 'productImageId', 'productImageUrl', 'heatImageId', 'heatImageUrl', 'heatEntries', 'compEntries', 'createdDate', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && (data.order is int || data.order is float)
+        && data.project is string
+        && data.project.size() >= 1
+        && data.project.size() <= 120
+        && data.moduleName is string
+        && data.moduleName.size() >= 1
+        && data.moduleName.size() <= 120
+        && (!('partNumber' in data) || (data.partNumber is string && data.partNumber.size() <= 80))
+        && data.gearName is string
+        && data.gearName.size() >= 1
+        && data.gearName.size() <= 120
+        && (data.gearType == '인볼루트' || data.gearType == '스플라인(EX)' || data.gearType == '스플라인(IN)' || data.gearType == '베벨기어')
+        && data.specs is map
+        && (!('subGears' in data) || (data.subGears is list && data.subGears.size() <= 20 && (data.subGears.size() == 0 || data.subGears[0] is map)))
+        && (!('ioInfo' in data) || (data.ioInfo is map && data.ioInfo.keys().size() <= 4))
+        && (!('excludedFromReview' in data) || data.excludedFromReview is bool)
+        && (!('isSample' in data) || data.isSample is bool)
+        && data.toolNote is string
+        && data.toolNote.size() <= 5000
+        && (!('toolDesigns' in data) || (data.toolDesigns is list && data.toolDesigns.size() <= 30 && (data.toolDesigns.size() == 0 || data.toolDesigns[0] is map)))
+        && (!('productImageId' in data) || (data.productImageId is string && data.productImageId.size() <= 128))
+        && (!('productImageUrl' in data) || (data.productImageUrl is string && data.productImageUrl.size() <= 350000))
+        && (!('heatImageId' in data) || (data.heatImageId is string && data.heatImageId.size() <= 128))
+        && (!('heatImageUrl' in data) || (data.heatImageUrl is string && data.heatImageUrl.size() <= 350000))
+        && data.heatEntries is list
+        && data.heatEntries.size() <= 200
+        && (data.heatEntries.size() == 0 || data.heatEntries[0] is map)
+        && data.compEntries is list
+        && data.compEntries.size() <= 50
+        && (data.compEntries.size() == 0 || data.compEntries[0] is map)
+        && data.createdDate is string
+        && data.createdDate.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRef(data, userId) {
+      return data.keys().hasAll(['ownerId', 'order', 'code', 'category', 'title', 'content', 'updatedDate', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'order', 'code', 'category', 'title', 'content', 'updatedDate', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && (data.order is int || data.order is float)
+        && data.code is string
+        && data.code.size() >= 1
+        && data.code.size() <= 100
+        && data.category is string
+        && data.category.size() <= 80
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && data.content is string
+        && data.content.size() <= 20000
+        && data.updatedDate is string
+        && data.updatedDate.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOption(data, userId) {
+      return data.keys().hasAll(['ownerId', 'kind', 'order', 'name', 'description', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'kind', 'order', 'name', 'description', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && (data.kind == 'project' || data.kind == 'module')
+        && (data.order is int || data.order is float)
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 120
+        && data.description is string
+        && data.description.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidShape(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'dataUrl', 'width', 'height', 'sourceMenu', 'createdDate', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'dataUrl', 'width', 'height', 'sourceMenu', 'createdDate', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 150
+        && data.dataUrl is string
+        && data.dataUrl.size() >= 1
+        && data.dataUrl.size() <= 350000
+        && (data.width is int || data.width is float)
+        && (data.height is int || data.height is float)
+        && data.sourceMenu is string
+        && data.sourceMenu.size() <= 60
+        && data.createdDate is string
+        && data.createdDate.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSettings(data, userId) {
+      return data.keys().hasAll(['ownerId', 'accentColor', 'darkMode', 'ciLogoDataUrl', 'ciName', 'showCiInHeader', 'password', 'requirePasswordOnEdit', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'accentColor', 'darkMode', 'ciLogoDataUrl', 'ciName', 'showCiInHeader', 'bannerDataUrl', 'showBanner', 'password', 'requirePasswordOnEdit', 'diameterLineStyles', 'slideSettings', 'pinStyleSettings', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.accentColor is string
+        && data.accentColor.size() == 7
+        && data.accentColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.darkMode is bool
+        && data.ciLogoDataUrl is string
+        && data.ciLogoDataUrl.size() <= 350000
+        && data.ciName is string
+        && data.ciName.size() <= 120
+        && data.showCiInHeader is bool
+        && (!('bannerDataUrl' in data) || (data.bannerDataUrl is string && data.bannerDataUrl.size() <= 350000))
+        && (!('showBanner' in data) || data.showBanner is bool)
+        && data.password is string
+        && data.password.size() >= 2
+        && data.password.size() <= 64
+        && data.requirePasswordOnEdit is bool
+        && (!('diameterLineStyles' in data) || (data.diameterLineStyles is map && data.diameterLineStyles.keys().size() <= 20))
+        && (!('slideSettings' in data) || (data.slideSettings is map && data.slideSettings.keys().size() <= 15))
+        && (!('pinStyleSettings' in data) || (data.pinStyleSettings is map && data.pinStyleSettings.keys().size() <= 15))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+
+      match /notes/{noteId} {
+        allow get: if isValidId(userId) && isValidId(noteId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(noteId)
+          && isOwner(userId)
+          && isValidNote(incoming(), userId)
+          && parentUserExists(userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(noteId)
+          && isOwner(userId)
+          && isValidNote(incoming(), userId)
+          && parentUserExists(userId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['order', 'groupName', 'title', 'content', 'slideSize', 'htmlPages', 'imageId', 'imageUrl', 'updatedDate', 'updatedAt'])
+          )
+          && incoming().ownerId == existing().ownerId
+          && incoming().menuType == existing().menuType
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(userId) && isValidId(noteId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /gears/{gearId} {
+        allow get: if isValidId(userId) && isValidId(gearId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(gearId)
+          && isOwner(userId)
+          && isValidGear(incoming(), userId)
+          && parentUserExists(userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(gearId)
+          && isOwner(userId)
+          && isValidGear(incoming(), userId)
+          && parentUserExists(userId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['order', 'project', 'moduleName', 'partNumber', 'gearName', 'gearType', 'specs', 'subGears', 'ioInfo', 'excludedFromReview', 'isSample', 'toolNote', 'toolDesigns', 'productImageId', 'productImageUrl', 'heatImageId', 'heatImageUrl', 'heatEntries', 'compEntries', 'updatedAt'])
+          )
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdDate == existing().createdDate
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(userId) && isValidId(gearId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /refs/{refId} {
+        allow get: if isValidId(userId) && isValidId(refId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(refId)
+          && isOwner(userId)
+          && isValidRef(incoming(), userId)
+          && parentUserExists(userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(refId)
+          && isOwner(userId)
+          && isValidRef(incoming(), userId)
+          && parentUserExists(userId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['order', 'code', 'category', 'title', 'content', 'updatedDate', 'updatedAt'])
+          )
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(userId) && isValidId(refId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /options/{optionId} {
+        allow get: if isValidId(userId) && isValidId(optionId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(optionId)
+          && isOwner(userId)
+          && isValidOption(incoming(), userId)
+          && parentUserExists(userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(optionId)
+          && isOwner(userId)
+          && isValidOption(incoming(), userId)
+          && parentUserExists(userId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['order', 'name', 'description', 'updatedAt'])
+          )
+          && incoming().ownerId == existing().ownerId
+          && incoming().kind == existing().kind
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(userId) && isValidId(optionId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /shapes/{shapeId} {
+        allow get: if isValidId(userId) && isValidId(shapeId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(shapeId)
+          && isOwner(userId)
+          && isValidShape(incoming(), userId)
+          && parentUserExists(userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(shapeId)
+          && isOwner(userId)
+          && isValidShape(incoming(), userId)
+          && parentUserExists(userId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt'])
+          )
+          && incoming().ownerId == existing().ownerId
+          && incoming().dataUrl == existing().dataUrl
+          && incoming().createdDate == existing().createdDate
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(userId) && isValidId(shapeId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /settings/{settingId} {
+        allow get: if isValidId(userId) && isValidId(settingId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(settingId)
+          && isOwner(userId)
+          && isValidSettings(incoming(), userId)
+          && parentUserExists(userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(settingId)
+          && isOwner(userId)
+          && isValidSettings(incoming(), userId)
+          && parentUserExists(userId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['accentColor', 'darkMode', 'ciLogoDataUrl', 'ciName', 'showCiInHeader', 'bannerDataUrl', 'showBanner', 'password', 'requirePasswordOnEdit', 'diameterLineStyles', 'slideSettings', 'pinStyleSettings', 'updatedAt'])
+          )
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(userId) && isValidId(settingId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+    }
+
+    // =========================================================================
+    // Published Read-Only Workspace Mirror (/public_workspace/main)
+    // Enables automatic Google Firestore DB hydration in Viewer Mode on first open.
+    // Strictly ZERO PII (no email, no password). Writes restricted to verified owner.
+    // =========================================================================
+    function isWorkspacePublisher() {
+      return isSignedIn()
+        && isVerified()
+        && request.auth.token.email == 'intiipu@gmail.com';
+    }
+
+    function publicWorkspaceExists() {
+      return exists(/databases/$(database)/documents/public_workspace/main);
+    }
+
+    function isValidPublicWorkspaceRoot(data) {
+      return data.keys().hasAll(['ownerId', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.isPublic == true
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicNote(data) {
+      return data.keys().hasAll(['ownerId', 'isPublic', 'menuType', 'order', 'title', 'content', 'updatedDate', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'isPublic', 'menuType', 'order', 'groupName', 'title', 'content', 'slideSize', 'htmlPages', 'imageId', 'imageUrl', 'updatedDate', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.isPublic == true
+        && (data.menuType == 'BASIC' || data.menuType == 'MFG')
+        && (data.order is int || data.order is float)
+        && (!('groupName' in data) || (data.groupName is string && data.groupName.size() <= 100))
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && data.content is string
+        && data.content.size() <= 20000
+        && (!('slideSize' in data) || (data.slideSize is string && (data.slideSize == '16:9' || data.slideSize == '4:3')))
+        && (!('htmlPages' in data) || (data.htmlPages is list && data.htmlPages.size() <= 30 && (data.htmlPages.size() == 0 || data.htmlPages[0] is map)))
+        && (!('imageId' in data) || (data.imageId is string && data.imageId.size() <= 128))
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 350000))
+        && data.updatedDate is string
+        && data.updatedDate.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicGear(data) {
+      return data.keys().hasAll(['ownerId', 'isPublic', 'order', 'project', 'moduleName', 'gearName', 'gearType', 'specs', 'toolNote', 'heatEntries', 'compEntries', 'createdDate', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'isPublic', 'order', 'project', 'moduleName', 'partNumber', 'gearName', 'gearType', 'specs', 'subGears', 'ioInfo', 'excludedFromReview', 'isSample', 'toolNote', 'toolDesigns', 'productImageId', 'productImageUrl', 'heatImageId', 'heatImageUrl', 'heatEntries', 'compEntries', 'createdDate', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.isPublic == true
+        && (data.order is int || data.order is float)
+        && data.project is string
+        && data.project.size() >= 1
+        && data.project.size() <= 120
+        && data.moduleName is string
+        && data.moduleName.size() >= 1
+        && data.moduleName.size() <= 120
+        && (!('partNumber' in data) || (data.partNumber is string && data.partNumber.size() <= 80))
+        && data.gearName is string
+        && data.gearName.size() >= 1
+        && data.gearName.size() <= 120
+        && (data.gearType == '인볼루트' || data.gearType == '스플라인(EX)' || data.gearType == '스플라인(IN)' || data.gearType == '베벨기어')
+        && data.specs is map
+        && (!('subGears' in data) || (data.subGears is list && data.subGears.size() <= 20 && (data.subGears.size() == 0 || data.subGears[0] is map)))
+        && (!('ioInfo' in data) || (data.ioInfo is map && data.ioInfo.keys().size() <= 4))
+        && (!('excludedFromReview' in data) || data.excludedFromReview is bool)
+        && (!('isSample' in data) || data.isSample is bool)
+        && data.toolNote is string
+        && data.toolNote.size() <= 5000
+        && (!('toolDesigns' in data) || (data.toolDesigns is list && data.toolDesigns.size() <= 30 && (data.toolDesigns.size() == 0 || data.toolDesigns[0] is map)))
+        && (!('productImageId' in data) || (data.productImageId is string && data.productImageId.size() <= 128))
+        && (!('productImageUrl' in data) || (data.productImageUrl is string && data.productImageUrl.size() <= 350000))
+        && (!('heatImageId' in data) || (data.heatImageId is string && data.heatImageId.size() <= 128))
+        && (!('heatImageUrl' in data) || (data.heatImageUrl is string && data.heatImageUrl.size() <= 350000))
+        && data.heatEntries is list
+        && data.heatEntries.size() <= 200
+        && (data.heatEntries.size() == 0 || data.heatEntries[0] is map)
+        && data.compEntries is list
+        && data.compEntries.size() <= 50
+        && (data.compEntries.size() == 0 || data.compEntries[0] is map)
+        && data.createdDate is string
+        && data.createdDate.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicRef(data) {
+      return data.keys().hasAll(['ownerId', 'isPublic', 'order', 'code', 'category', 'title', 'content', 'updatedDate', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'isPublic', 'order', 'code', 'category', 'title', 'content', 'updatedDate', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.isPublic == true
+        && (data.order is int || data.order is float)
+        && data.code is string
+        && data.code.size() >= 1
+        && data.code.size() <= 100
+        && data.category is string
+        && data.category.size() <= 80
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && data.content is string
+        && data.content.size() <= 20000
+        && data.updatedDate is string
+        && data.updatedDate.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicOption(data) {
+      return data.keys().hasAll(['ownerId', 'isPublic', 'kind', 'order', 'name', 'description', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'isPublic', 'kind', 'order', 'name', 'description', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.isPublic == true
+        && (data.kind == 'project' || data.kind == 'module')
+        && (data.order is int || data.order is float)
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 120
+        && data.description is string
+        && data.description.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicShape(data) {
+      return data.keys().hasAll(['ownerId', 'isPublic', 'name', 'dataUrl', 'width', 'height', 'sourceMenu', 'createdDate', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'isPublic', 'name', 'dataUrl', 'width', 'height', 'sourceMenu', 'createdDate', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.isPublic == true
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 150
+        && data.dataUrl is string
+        && data.dataUrl.size() >= 1
+        && data.dataUrl.size() <= 350000
+        && (data.width is int || data.width is float)
+        && (data.height is int || data.height is float)
+        && data.sourceMenu is string
+        && data.sourceMenu.size() <= 60
+        && data.createdDate is string
+        && data.createdDate.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicSettings(data) {
+      return data.keys().hasAll(['ownerId', 'isPublic', 'accentColor', 'darkMode', 'ciLogoDataUrl', 'ciName', 'showCiInHeader', 'requirePasswordOnEdit', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'isPublic', 'accentColor', 'darkMode', 'ciLogoDataUrl', 'ciName', 'showCiInHeader', 'bannerDataUrl', 'showBanner', 'requirePasswordOnEdit', 'diameterLineStyles', 'slideSettings', 'pinStyleSettings', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.isPublic == true
+        && data.accentColor is string
+        && data.accentColor.size() == 7
+        && data.accentColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.darkMode is bool
+        && data.ciLogoDataUrl is string
+        && data.ciLogoDataUrl.size() <= 350000
+        && data.ciName is string
+        && data.ciName.size() <= 120
+        && data.showCiInHeader is bool
+        && (!('bannerDataUrl' in data) || (data.bannerDataUrl is string && data.bannerDataUrl.size() <= 350000))
+        && (!('showBanner' in data) || data.showBanner is bool)
+        && data.requirePasswordOnEdit is bool
+        && (!('diameterLineStyles' in data) || (data.diameterLineStyles is map && data.diameterLineStyles.keys().size() <= 20))
+        && (!('slideSettings' in data) || (data.slideSettings is map && data.slideSettings.keys().size() <= 15))
+        && (!('pinStyleSettings' in data) || (data.pinStyleSettings is map && data.pinStyleSettings.keys().size() <= 15))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /public_workspace/{workspaceId} {
+      allow get: if isValidId(workspaceId) && workspaceId == 'main' && existing().isPublic == true;
+      allow list: if false;
+      allow create: if isValidId(workspaceId)
+        && workspaceId == 'main'
+        && isWorkspacePublisher()
+        && isValidPublicWorkspaceRoot(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(workspaceId)
+        && workspaceId == 'main'
+        && isWorkspacePublisher()
+        && isValidPublicWorkspaceRoot(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt'])
+        && incoming().ownerId == existing().ownerId
+        && incoming().isPublic == true
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+
+      match /notes/{noteId} {
+        allow get: if isValidId(workspaceId) && workspaceId == 'main' && isValidId(noteId) && existing().isPublic == true;
+        allow list: if isValidId(workspaceId) && workspaceId == 'main' && resource.data.isPublic == true;
+        allow create: if isValidId(workspaceId) && workspaceId == 'main' && isValidId(noteId)
+          && isWorkspacePublisher()
+          && publicWorkspaceExists()
+          && isValidPublicNote(incoming())
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(workspaceId) && workspaceId == 'main' && isValidId(noteId)
+          && isWorkspacePublisher()
+          && publicWorkspaceExists()
+          && isValidPublicNote(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['order', 'groupName', 'title', 'content', 'slideSize', 'htmlPages', 'imageId', 'imageUrl', 'updatedDate', 'updatedAt'])
+          && incoming().ownerId == existing().ownerId
+          && incoming().isPublic == true
+          && incoming().menuType == existing().menuType
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(workspaceId) && workspaceId == 'main' && isValidId(noteId) && isWorkspacePublisher() && existing().isPublic == true;
+      }
+
+      match /gears/{gearId} {
+        allow get: if isValidId(workspaceId) && workspaceId == 'main' && isValidId(gearId) && existing().isPublic == true;
+        allow list: if isValidId(workspaceId) && workspaceId == 'main' && resource.data.isPublic == true;
+        allow create: if isValidId(workspaceId) && workspaceId == 'main' && isValidId(gearId)
+          && isWorkspacePublisher()
+          && publicWorkspaceExists()
+          && isValidPublicGear(incoming())
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(workspaceId) && workspaceId == 'main' && isValidId(gearId)
+          && isWorkspacePublisher()
+          && publicWorkspaceExists()
+          && isValidPublicGear(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['order', 'project', 'moduleName', 'partNumber', 'gearName', 'gearType', 'specs', 'subGears', 'ioInfo', 'excludedFromReview', 'isSample', 'toolNote', 'toolDesigns', 'productImageId', 'productImageUrl', 'heatImageId', 'heatImageUrl', 'heatEntries', 'compEntries', 'updatedAt'])
+          && incoming().ownerId == existing().ownerId
+          && incoming().isPublic == true
+          && incoming().createdDate == existing().createdDate
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(workspaceId) && workspaceId == 'main' && isValidId(gearId) && isWorkspacePublisher() && existing().isPublic == true;
+      }
+
+      match /refs/{refId} {
+        allow get: if isValidId(workspaceId) && workspaceId == 'main' && isValidId(refId) && existing().isPublic == true;
+        allow list: if isValidId(workspaceId) && workspaceId == 'main' && resource.data.isPublic == true;
+        allow create: if isValidId(workspaceId) && workspaceId == 'main' && isValidId(refId)
+          && isWorkspacePublisher()
+          && publicWorkspaceExists()
+          && isValidPublicRef(incoming())
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(workspaceId) && workspaceId == 'main' && isValidId(refId)
+          && isWorkspacePublisher()
+          && publicWorkspaceExists()
+          && isValidPublicRef(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['order', 'code', 'category', 'title', 'content', 'updatedDate', 'updatedAt'])
+          && incoming().ownerId == existing().ownerId
+          && incoming().isPublic == true
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(workspaceId) && workspaceId == 'main' && isValidId(refId) && isWorkspacePublisher() && existing().isPublic == true;
+      }
+
+      match /options/{optionId} {
+        allow get: if isValidId(workspaceId) && workspaceId == 'main' && isValidId(optionId) && existing().isPublic == true;
+        allow list: if isValidId(workspaceId) && workspaceId == 'main' && resource.data.isPublic == true;
+        allow create: if isValidId(workspaceId) && workspaceId == 'main' && isValidId(optionId)
+          && isWorkspacePublisher()
+          && publicWorkspaceExists()
+          && isValidPublicOption(incoming())
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(workspaceId) && workspaceId == 'main' && isValidId(optionId)
+          && isWorkspacePublisher()
+          && publicWorkspaceExists()
+          && isValidPublicOption(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['order', 'name', 'description', 'updatedAt'])
+          && incoming().ownerId == existing().ownerId
+          && incoming().isPublic == true
+          && incoming().kind == existing().kind
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(workspaceId) && workspaceId == 'main' && isValidId(optionId) && isWorkspacePublisher() && existing().isPublic == true;
+      }
+
+      match /shapes/{shapeId} {
+        allow get: if isValidId(workspaceId) && workspaceId == 'main' && isValidId(shapeId) && existing().isPublic == true;
+        allow list: if isValidId(workspaceId) && workspaceId == 'main' && resource.data.isPublic == true;
+        allow create: if isValidId(workspaceId) && workspaceId == 'main' && isValidId(shapeId)
+          && isWorkspacePublisher()
+          && publicWorkspaceExists()
+          && isValidPublicShape(incoming())
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(workspaceId) && workspaceId == 'main' && isValidId(shapeId)
+          && isWorkspacePublisher()
+          && publicWorkspaceExists()
+          && isValidPublicShape(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt'])
+          && incoming().ownerId == existing().ownerId
+          && incoming().isPublic == true
+          && incoming().dataUrl == existing().dataUrl
+          && incoming().createdDate == existing().createdDate
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(workspaceId) && workspaceId == 'main' && isValidId(shapeId) && isWorkspacePublisher() && existing().isPublic == true;
+      }
+
+      match /settings/{settingId} {
+        allow get: if isValidId(workspaceId) && workspaceId == 'main' && isValidId(settingId) && existing().isPublic == true;
+        allow list: if isValidId(workspaceId) && workspaceId == 'main' && resource.data.isPublic == true;
+        allow create: if isValidId(workspaceId) && workspaceId == 'main' && isValidId(settingId)
+          && isWorkspacePublisher()
+          && publicWorkspaceExists()
+          && isValidPublicSettings(incoming())
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(workspaceId) && workspaceId == 'main' && isValidId(settingId)
+          && isWorkspacePublisher()
+          && publicWorkspaceExists()
+          && isValidPublicSettings(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['accentColor', 'darkMode', 'ciLogoDataUrl', 'ciName', 'showCiInHeader', 'bannerDataUrl', 'showBanner', 'requirePasswordOnEdit', 'diameterLineStyles', 'slideSettings', 'pinStyleSettings', 'updatedAt'])
+          && incoming().ownerId == existing().ownerId
+          && incoming().isPublic == true
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(workspaceId) && workspaceId == 'main' && isValidId(settingId) && isWorkspacePublisher() && existing().isPublic == true;
+      }
+    }
+  }
+}

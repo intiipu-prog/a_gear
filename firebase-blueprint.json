@@ -1,0 +1,584 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated A.GEAR user root document isolating user workspace ownership and PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "NoteItem": {
+      "title": "NoteItem",
+      "description": "Collapsible engineering note entry for BASIC or MFG menus.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "menuType": {
+          "type": "string",
+          "enum": ["BASIC", "MFG"]
+        },
+        "order": {
+          "type": "number"
+        },
+        "groupName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 20000
+        },
+        "slideSize": {
+          "type": "string",
+          "enum": ["16:9", "4:3"],
+          "maxLength": 8,
+          "description": "PPT slide aspect ratio for HTML slide notes."
+        },
+        "htmlPages": {
+          "type": "array",
+          "description": "Ordered list of HTML slide pages (max 30) for BASIC presentation notes."
+        },
+        "imageId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "updatedDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "menuType", "order", "title", "content", "updatedDate", "createdAt", "updatedAt"]
+    },
+    "GearPart": {
+      "title": "GearPart",
+      "description": "Gear engineering part with parametric specs, heat treatment variation records, and compensation entries.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "order": {
+          "type": "number"
+        },
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "moduleName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "partNumber": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "gearName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "gearType": {
+          "type": "string",
+          "enum": ["인볼루트", "스플라인(EX)", "스플라인(IN)", "베벨기어"]
+        },
+        "specs": {
+          "type": "object"
+        },
+        "subGears": {
+          "type": "array",
+          "description": "List of individual gear elements (max 20) belonging to this part."
+        },
+        "ioInfo": {
+          "type": "object",
+          "description": "Powertrain Input/Output connection and operating condition metadata for this part."
+        },
+        "excludedFromReview": {
+          "type": "boolean",
+          "description": "When true, hides this part from Design, Tool, Heat Treatment, and Compensation tabs while keeping it visible in Summary."
+        },
+        "isSample": {
+          "type": "boolean",
+          "description": "When true, marks this part as an auto-generated sample part that can be bulk-deleted without affecting user-created parts."
+        },
+        "toolNote": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "toolDesigns": {
+          "type": "array",
+          "description": "List of tool design entries (GENERATING, FORM; max 30) linked to this gear part."
+        },
+        "productImageId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Optional ShapeAsset ID for the part product thumbnail image."
+        },
+        "productImageUrl": {
+          "type": "string",
+          "maxLength": 350000,
+          "description": "Optional fallback data URL for the part product thumbnail image."
+        },
+        "heatImageId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Optional ShapeAsset ID for the square heat-treatment measurement drawing image."
+        },
+        "heatImageUrl": {
+          "type": "string",
+          "maxLength": 350000,
+          "description": "Optional fallback data URL for the heat-treatment measurement drawing image."
+        },
+        "heatEntries": {
+          "type": "array"
+        },
+        "compEntries": {
+          "type": "array"
+        },
+        "createdDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "order",
+        "project",
+        "moduleName",
+        "gearName",
+        "gearType",
+        "specs",
+        "toolNote",
+        "heatEntries",
+        "compEntries",
+        "createdDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RefItem": {
+      "title": "RefItem",
+      "description": "Gear manufacturing standard and engineering reference entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "order": {
+          "type": "number"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 20000
+        },
+        "updatedDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "order", "code", "category", "title", "content", "updatedDate", "createdAt", "updatedAt"]
+    },
+    "NamedOption": {
+      "title": "NamedOption",
+      "description": "Master project or module option defined in SET.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["project", "module"]
+        },
+        "order": {
+          "type": "number"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "kind", "order", "name", "description", "createdAt", "updatedAt"]
+    },
+    "ShapeAsset": {
+      "title": "ShapeAsset",
+      "description": "Browser-resized shape image stored in SET > Shapes.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "dataUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 350000
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "sourceMenu": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "createdDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "dataUrl", "width", "height", "sourceMenu", "createdDate", "createdAt", "updatedAt"]
+    },
+    "WorkspaceSettings": {
+      "title": "WorkspaceSettings",
+      "description": "User workspace preferences including accent color, dark mode, CI banner, and edit PIN.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "accentColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "maxLength": 7
+        },
+        "darkMode": {
+          "type": "boolean"
+        },
+        "ciLogoDataUrl": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "ciName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "showCiInHeader": {
+          "type": "boolean"
+        },
+        "bannerDataUrl": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "showBanner": {
+          "type": "boolean"
+        },
+        "password": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "requirePasswordOnEdit": {
+          "type": "boolean"
+        },
+        "diameterLineStyles": {
+          "type": "object"
+        },
+        "slideSettings": {
+          "type": "object",
+          "description": "PPT HTML slide background, pattern, header, footer, and default ratio settings."
+        },
+        "pinStyleSettings": {
+          "type": "object",
+          "description": "Heat-treatment image pin badge shape, size, colors, and leader-line style settings."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "accentColor",
+        "darkMode",
+        "ciLogoDataUrl",
+        "ciName",
+        "showCiInHeader",
+        "password",
+        "requirePasswordOnEdit",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicWorkspaceRoot": {
+      "title": "PublicWorkspaceRoot",
+      "description": "Metadata document for the shared read-only published A.GEAR workspace (no PII).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "isPublic", "createdAt", "updatedAt"]
+    },
+    "PublicWorkspaceSettings": {
+      "title": "PublicWorkspaceSettings",
+      "description": "Public read-only display settings for Viewer Mode auto-sync (strictly excludes password and PII).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "accentColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "maxLength": 7
+        },
+        "darkMode": {
+          "type": "boolean"
+        },
+        "ciLogoDataUrl": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "ciName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "showCiInHeader": {
+          "type": "boolean"
+        },
+        "bannerDataUrl": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "showBanner": {
+          "type": "boolean"
+        },
+        "requirePasswordOnEdit": {
+          "type": "boolean"
+        },
+        "diameterLineStyles": {
+          "type": "object"
+        },
+        "slideSettings": {
+          "type": "object"
+        },
+        "pinStyleSettings": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "isPublic",
+        "accentColor",
+        "darkMode",
+        "ciLogoDataUrl",
+        "ciName",
+        "showCiInHeader",
+        "requirePasswordOnEdit",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated user profile document."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/NoteItem" },
+      "description": "BASIC and MFG collapsible note items."
+    },
+    "/users/{userId}/gears/{gearId}": {
+      "schema": { "$ref": "#/entities/GearPart" },
+      "description": "SIM gear parts with design specs, heat treatment, and compensation records."
+    },
+    "/users/{userId}/refs/{refId}": {
+      "schema": { "$ref": "#/entities/RefItem" },
+      "description": "REF standard and engineering reference items."
+    },
+    "/users/{userId}/options/{optionId}": {
+      "schema": { "$ref": "#/entities/NamedOption" },
+      "description": "SET project and module master options."
+    },
+    "/users/{userId}/shapes/{shapeId}": {
+      "schema": { "$ref": "#/entities/ShapeAsset" },
+      "description": "SET > Shapes resized image library."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/WorkspaceSettings" },
+      "description": "Workspace UI theme, CI, and edit lock settings."
+    },
+    "/public_workspace/{workspaceId}": {
+      "schema": { "$ref": "#/entities/PublicWorkspaceRoot" },
+      "description": "Published shared read-only A.GEAR workspace root (workspaceId == 'main')."
+    },
+    "/public_workspace/{workspaceId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/NoteItem" },
+      "description": "Published read-only BASIC and MFG slides for automatic DB hydration."
+    },
+    "/public_workspace/{workspaceId}/gears/{gearId}": {
+      "schema": { "$ref": "#/entities/GearPart" },
+      "description": "Published read-only gear parts for automatic DB hydration."
+    },
+    "/public_workspace/{workspaceId}/refs/{refId}": {
+      "schema": { "$ref": "#/entities/RefItem" },
+      "description": "Published read-only engineering standards for automatic DB hydration."
+    },
+    "/public_workspace/{workspaceId}/options/{optionId}": {
+      "schema": { "$ref": "#/entities/NamedOption" },
+      "description": "Published read-only project and module master options."
+    },
+    "/public_workspace/{workspaceId}/shapes/{shapeId}": {
+      "schema": { "$ref": "#/entities/ShapeAsset" },
+      "description": "Published read-only shape image library."
+    },
+    "/public_workspace/{workspaceId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PublicWorkspaceSettings" },
+      "description": "Published read-only display settings (no password or PII)."
+    }
+  }
+}

@@ -1,0 +1,319 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --agear-accent: #1e3a5f;
+  --agear-accent-hover: #152c4a;
+  --agear-accent-soft: rgba(30, 58, 95, 0.08);
+  --agear-accent-ring: rgba(30, 58, 95, 0.22);
+}
+
+/* Inspection Form sheet-style dark navy table header */
+.agear-sheet-thead {
+  background-color: var(--agear-accent, #1e3a5f);
+  color: #ffffff;
+}
+.agear-sheet-thead th {
+  color: rgba(255, 255, 255, 0.94);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.dark .agear-sheet-thead {
+  background-color: #1e293b;
+  color: #f1f5f9;
+  border-bottom: 1px solid #334155;
+}
+.dark .agear-sheet-thead th {
+  color: #cbd5e1;
+}
+
+/* Excel-style keyboard navigation row & active cell highlight */
+.excel-nav-row {
+  transition: background-color 110ms ease;
+}
+.excel-nav-row:focus-within {
+  background-color: rgba(30, 58, 95, 0.05);
+}
+.dark .excel-nav-row:focus-within {
+  background-color: rgba(56, 189, 248, 0.09);
+}
+input[data-excel-grid]:focus {
+  border-color: var(--agear-accent, #1e3a5f);
+  box-shadow: 0 0 0 2px var(--agear-accent-ring, rgba(30, 58, 95, 0.22));
+  background-color: #ffffff;
+  outline: none;
+}
+.dark input[data-excel-grid]:focus {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+  background-color: #020617;
+}
+
+html, body {
+  font-family: 'Plus Jakarta Sans', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.font-mono-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Blueprint dot/line grid background for CAD viewport */
+.cad-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.dark .cad-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Scoped presentation styling for BASIC HTML slides (preview & print) */
+.agear-slide-html {
+  color: #0f172a;
+  font-size: 16px;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+.agear-slide-html h1 {
+  font-size: 26px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 10px 0;
+  line-height: 1.25;
+}
+.agear-slide-html h2 {
+  font-size: 21px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 8px 0;
+  padding-bottom: 4px;
+  border-bottom: 2px solid #e2e8f0;
+  line-height: 1.3;
+}
+.agear-slide-html h3 {
+  font-size: 17px;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 6px 0;
+  line-height: 1.35;
+}
+.agear-slide-html h4 {
+  font-size: 15px;
+  font-weight: 700;
+  color: #334155;
+  margin: 0 0 4px 0;
+}
+.agear-slide-html p {
+  margin: 0 0 8px 0;
+}
+.agear-slide-html ul {
+  list-style-type: disc;
+  padding-left: 22px;
+  margin: 0 0 10px 0;
+}
+.agear-slide-html ol {
+  list-style-type: decimal;
+  padding-left: 22px;
+  margin: 0 0 10px 0;
+}
+.agear-slide-html li {
+  margin-bottom: 4px;
+}
+.agear-slide-html table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0 12px 0;
+  font-size: 14px;
+}
+.agear-slide-html th,
+.agear-slide-html td {
+  border: 1px solid #cbd5e1;
+  padding: 6px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+.agear-slide-html th {
+  background-color: #f1f5f9;
+  font-weight: 700;
+  color: #0f172a;
+}
+.agear-slide-html blockquote {
+  border: 1px solid #cbd5e1;
+  background-color: #f8fafc;
+  padding: 10px 14px;
+  margin: 8px 0 12px 0;
+  border-radius: 8px;
+}
+.agear-slide-html pre {
+  background-color: #0f172a;
+  color: #e2e8f0;
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  overflow-x: auto;
+  margin: 8px 0 12px 0;
+}
+.agear-slide-html code {
+  font-family: 'JetBrains Mono', monospace;
+  background-color: #f1f5f9;
+  color: #0f172a;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+.agear-slide-html pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+}
+.agear-slide-html hr {
+  border: 0;
+  border-top: 1px solid #cbd5e1;
+  margin: 12px 0;
+}
+.agear-slide-html img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+.agear-slide-html a {
+  color: var(--agear-accent, #1e3a5f);
+  text-decoration: underline;
+}
+
+/* Direct WYSIWYG editing affordances inside interactive slide canvas */
+.agear-slide-editable {
+  outline: none;
+  min-height: 100%;
+  cursor: text;
+}
+.agear-slide-editable:empty::before {
+  content: attr(data-placeholder);
+  color: #94a3b8;
+  pointer-events: none;
+  display: block;
+}
+.agear-slide-editable td,
+.agear-slide-editable th {
+  min-width: 48px;
+}
+.agear-slide-editable td:focus-within,
+.agear-slide-editable th:focus-within {
+  background-color: #eff6ff;
+}
+.agear-slide-editable img {
+  cursor: pointer;
+  transition: outline-color 150ms ease, box-shadow 150ms ease;
+}
+.agear-slide-editable img:hover {
+  outline: 2px solid rgba(37, 99, 235, 0.45);
+  outline-offset: 2px;
+}
+.agear-slide-editable img[data-agear-selected="true"] {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.16);
+}
+
+/* Subtle scrollbar for dark-navy platform sidebar */
+.agear-dark-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
+}
+.agear-dark-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.agear-dark-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.agear-dark-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.28);
+  border-radius: 9999px;
+}
+.agear-dark-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(148, 163, 184, 0.45);
+}
+
+/* Hide duplicate inline sub-tabs when desktop sidebar tree is expanded */
+.agear-sidebar-active-label {
+  display: none;
+}
+@media (min-width: 768px) {
+  .agear-platform-root[data-sidebar-open="true"] .agear-sidebar-dup-tabs {
+    display: none;
+  }
+  .agear-platform-root[data-sidebar-open="true"] .agear-sidebar-active-label {
+    display: inline-flex;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .agear-platform-root,
+  .agear-workspace-frame,
+  .agear-workspace-sheet,
+  .agear-workspace-scroll {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: none !important;
+  }
+  #agear-export-root {
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .print-slide-page {
+    break-after: page;
+    page-break-after: always;
+  }
+  .print-slide-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
