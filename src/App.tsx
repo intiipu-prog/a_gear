@@ -2627,6 +2627,7 @@ export default function App() {
               })
             }
             onExportHeatReport={(format) => handleExport(format)}
+            isLocked={data.settings.requirePasswordOnEdit && !isUnlocked}
             requireUnlock={requireUnlock}
           />
         )}

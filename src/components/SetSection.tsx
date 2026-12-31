@@ -1149,15 +1149,15 @@ export const SetSection: React.FC<SetSectionProps> = ({
                   페이지 / 슬라이드 맞춤 방식
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  자동 맞춤은 1화면 분량은 1페이지에 맞추고, 세로로 긴 화면은 선명하게 여러 페이지로 분할합니다.
+                  기본값(크게 여러 장)은 패널·섹션 단위로 분할해 본문 글자를 인쇄 기준 8~9pt 이상으로 유지합니다.
                 </p>
               </div>
               <div className="grid grid-cols-3 gap-1.5">
                 {(
                   [
-                    { key: 'auto', label: '자동 맞춤' },
-                    { key: 'single', label: '항상 1페이지' },
-                    { key: 'multi', label: '원본 분할' },
+                    { key: 'auto', label: '크게 여러 장 (권장)' },
+                    { key: 'single', label: '1페이지 맞춤 (요약)' },
+                    { key: 'multi', label: '원본 강제 분할' },
                   ] as Array<{ key: ExportPageFit; label: string }>
                 ).map((opt) => (
                   <button

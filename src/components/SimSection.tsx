@@ -149,6 +149,7 @@ interface SimSectionProps {
   onOpenHeatPartImageModal?: (gearId: string, label: string) => void;
   onOpenHeatImageModal?: (gearId: string, heatEntryId: string, label: string) => void;
   onExportHeatReport?: (format: 'PDF' | 'PPT') => Promise<void>;
+  isLocked?: boolean;
   requireUnlock: (action: () => void, desc?: string) => void;
 }
 
@@ -189,6 +190,7 @@ export const SimSection: React.FC<SimSectionProps> = ({
   onOpenHeatPartImageModal,
   onOpenHeatImageModal,
   onExportHeatReport,
+  isLocked = false,
   requireUnlock,
 }) => {
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -196,6 +198,28 @@ export const SimSection: React.FC<SimSectionProps> = ({
   const [confirmDeleteGear, setConfirmDeleteGear] = useState<GearPart | null>(null);
   const [copyNotice, setCopyNotice] = useState<string | null>(null);
   const [noticeTone, setNoticeTone] = useState<'success' | 'error'>('success');
+  const [lockToastOpen, setLockToastOpen] = useState(false);
+  const lockToastTimerRef = useRef<number | null>(null);
+  const showLockToast = () => {
+    setLockToastOpen(true);
+    if (lockToastTimerRef.current !== null) {
+      window.clearTimeout(lockToastTimerRef.current);
+    }
+    lockToastTimerRef.current = window.setTimeout(() => {
+      setLockToastOpen(false);
+      lockToastTimerRef.current = null;
+    }, 3200);
+  };
+  useEffect(() => {
+    if (!isLocked) setLockToastOpen(false);
+  }, [isLocked]);
+  useEffect(() => {
+    return () => {
+      if (lockToastTimerRef.current !== null) {
+        window.clearTimeout(lockToastTimerRef.current);
+      }
+    };
+  }, []);
   const [isJsonDragOver, setIsJsonDragOver] = useState(false);
   const [pendingJsonImport, setPendingJsonImport] = useState<{
     fileName: string;
@@ -854,6 +878,27 @@ export const SimSection: React.FC<SimSectionProps> = ({
         </div>
       </div>
 
+      {/* Read-Only Lock Click Toast (non-blocking, replaces forced modal on click) */}
+      {lockToastOpen && isLocked && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-export-ignore="true"
+          className="fixed top-14 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-24px)] px-4 py-2.5 rounded-xl bg-slate-900/95 dark:bg-slate-800/95 text-white border border-amber-400/40 shadow-xl flex items-center gap-2.5 text-xs font-medium"
+        >
+          <Info className="w-4 h-4 text-amber-400 shrink-0" />
+          <span>읽기 전용 모드입니다. 상단 &apos;읽기 전용 · 편집 잠금&apos;을 눌러 해제하세요.</span>
+          <button
+            type="button"
+            onClick={() => setLockToastOpen(false)}
+            className="text-slate-300 hover:text-white ml-1 shrink-0 cursor-pointer"
+            aria-label="알림 닫기"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Global SIM Status Notice (Edit / Save / Copy) */}
       {copyNotice && (
         <div
@@ -1284,6 +1329,8 @@ export const SimSection: React.FC<SimSectionProps> = ({
             onToggleMathLogic={() => setShowMathLogic((v) => !v)}
             inputRefModalOpen={inputRefModalOpen}
             onCloseInputRefModal={() => setInputRefModalOpen(false)}
+            isLocked={isLocked}
+            onLockedClick={showLockToast}
             onUpdateGear={(patch) =>
               requireUnlock(() => {
                 if (patch.gearType !== undefined || patch.specs !== undefined) {
@@ -3329,6 +3376,8 @@ const GearDesignPanel: React.FC<{
   onToggleMathLogic: () => void;
   inputRefModalOpen: boolean;
   onCloseInputRefModal: () => void;
+  isLocked?: boolean;
+  onLockedClick?: () => void;
   onUpdateGear: (patch: Partial<GearPart>) => void;
 }> = ({
   gear,
@@ -3340,6 +3389,8 @@ const GearDesignPanel: React.FC<{
   onToggleMathLogic,
   inputRefModalOpen,
   onCloseInputRefModal,
+  isLocked = false,
+  onLockedClick,
   onUpdateGear,
 }) => {
   const specs = gear.specs;
@@ -3956,7 +4007,10 @@ const GearDesignPanel: React.FC<{
       >
       <div className="grid grid-cols-1 xl:grid-cols-2 2xl:grid-cols-[minmax(0,0.98fr)_minmax(0,1.24fr)_minmax(0,0.89fr)_minmax(0,0.89fr)] items-stretch">
         {/* Col 1: 기어종류 + 기본 정보 */}
-        <div className="flex flex-col min-w-0 border-b 2xl:border-b-0 xl:border-r border-slate-200/80 dark:border-slate-800">
+        <div
+          data-export-panel="gear-basic"
+          className="flex flex-col min-w-0 border-b 2xl:border-b-0 xl:border-r border-slate-200/80 dark:border-slate-800"
+        >
           {/* Section 1-1: 기어종류 + Single [도구 ▾] Dropdown */}
           <div className="p-3.5 pb-3 border-b border-slate-200/80 dark:border-slate-800">
             <div className="flex items-center justify-between gap-2 mb-2">
@@ -4074,6 +4128,8 @@ const GearDesignPanel: React.FC<{
                       max={50}
                       decimals={4}
                       flush
+                      locked={isLocked}
+                      onLockedClick={onLockedClick}
                       excelCell={{ grid: 'basic', row: 0, col: 0 }}
                       onChange={(v) => {
                         if (v > 0) updateSpec('module', roundToDecimals(v, 4));
@@ -4087,6 +4143,8 @@ const GearDesignPanel: React.FC<{
                       min={0.5}
                       max={200}
                       flush
+                      locked={isLocked}
+                      onLockedClick={onLockedClick}
                       excelCell={{ grid: 'basic', row: 0, col: 1 }}
                       onChange={(v) => {
                         if (v > 0) updateSpec('module', roundToDecimals(25.4 / v, 4));
@@ -4101,6 +4159,8 @@ const GearDesignPanel: React.FC<{
                       max={1000}
                       integer
                       flush
+                      locked={isLocked}
+                      onLockedClick={onLockedClick}
                       excelCell={{ grid: 'basic', row: 1, col: 0 }}
                       onChange={(v) => updateSpec('teeth', Math.round(v))}
                     />
@@ -4112,6 +4172,8 @@ const GearDesignPanel: React.FC<{
                       min={12}
                       max={45}
                       flush
+                      locked={isLocked}
+                      onLockedClick={onLockedClick}
                       excelCell={{ grid: 'basic', row: 1, col: 1 }}
                       onChange={(v) => updateSpec('pressureAngle', v)}
                     />
@@ -4124,6 +4186,8 @@ const GearDesignPanel: React.FC<{
                         min={0}
                         max={45}
                         flush
+                        locked={isLocked}
+                        onLockedClick={onLockedClick}
                         excelCell={{ grid: 'basic', row: 2, col: 0 }}
                         onChange={(v) => updateSpec('helixAngle', v)}
                       />
@@ -4140,6 +4204,8 @@ const GearDesignPanel: React.FC<{
                       min={-2}
                       max={2}
                       flush
+                      locked={isLocked}
+                      onLockedClick={onLockedClick}
                       excelCell={{ grid: 'basic', row: 2, col: 1 }}
                       onChange={(v) => updateSpec('profileShift', v)}
                     />
@@ -4173,6 +4239,8 @@ const GearDesignPanel: React.FC<{
                       min={1}
                       max={2000}
                       flush
+                      locked={isLocked}
+                      onLockedClick={onLockedClick}
                       excelCell={{ grid: 'basic', row: 4, col: 0 }}
                       onChange={(v) => updateSpec('faceWidth', v)}
                     />
@@ -4187,6 +4255,8 @@ const GearDesignPanel: React.FC<{
                       min={0}
                       max={5000}
                       flush
+                      locked={isLocked}
+                      onLockedClick={onLockedClick}
                       excelCell={{ grid: 'basic', row: 4, col: 1 }}
                       onChange={(v) => updateSpec('boreDiameter', v)}
                     />
@@ -4203,6 +4273,8 @@ const GearDesignPanel: React.FC<{
                       placeholder={metrics.filletRootRadius.toFixed(3)}
                       allowZero
                       flush
+                      locked={isLocked}
+                      onLockedClick={onLockedClick}
                       excelCell={{ grid: 'basic', row: 5, col: 0 }}
                       onCommit={(nextVal) => {
                         onUpdateGear({
@@ -4222,6 +4294,8 @@ const GearDesignPanel: React.FC<{
                       min={0}
                       max={10}
                       flush
+                      locked={isLocked}
+                      onLockedClick={onLockedClick}
                       excelCell={{ grid: 'basic', row: 5, col: 1 }}
                       onChange={(v) => updateSpec('backlash', v)}
                     />
@@ -4231,22 +4305,25 @@ const GearDesignPanel: React.FC<{
             </div>
 
             {/* Secondary / Advanced Specs + Math Model Accordions */}
-            <div className="space-y-1 pt-1.5 border-t border-slate-100 dark:border-slate-800">
+            <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setShowAdvancedSpecs((v) => !v)}
-                className="flex items-center justify-between w-full text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                className="flex items-center justify-between w-full text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
               >
                 <span>백래시 · 계수</span>
-                {showAdvancedSpecs ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                {showAdvancedSpecs ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
               </button>
               {showAdvancedSpecs && (
-                <div className="grid grid-cols-2 gap-1.5 p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                <div className="grid grid-cols-2 gap-2 p-2.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
                   <NumField
                     label="백래시 jt (mm)"
                     value={specs.backlash}
                     step={0.01}
                     min={0}
+                    max={10}
+                    locked={isLocked}
+                    onLockedClick={onLockedClick}
                     excelCell={{ grid: 'basic-adv', row: 0, col: 0 }}
                     onChange={(v) => updateSpec('backlash', v)}
                   />
@@ -4255,6 +4332,9 @@ const GearDesignPanel: React.FC<{
                     value={specs.addendumCoef}
                     step={0.05}
                     min={0.2}
+                    max={3}
+                    locked={isLocked}
+                    onLockedClick={onLockedClick}
                     excelCell={{ grid: 'basic-adv', row: 0, col: 1 }}
                     onChange={(v) => updateSpec('addendumCoef', v)}
                   />
@@ -4263,6 +4343,9 @@ const GearDesignPanel: React.FC<{
                     value={specs.dedendumCoef}
                     step={0.05}
                     min={0.3}
+                    max={3}
+                    locked={isLocked}
+                    onLockedClick={onLockedClick}
                     excelCell={{ grid: 'basic-adv', row: 1, col: 0 }}
                     onChange={(v) => updateSpec('dedendumCoef', v)}
                   />
@@ -4272,16 +4355,16 @@ const GearDesignPanel: React.FC<{
               <button
                 type="button"
                 onClick={onToggleMathLogic}
-                className="flex items-center justify-between w-full text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                className="flex items-center justify-between w-full text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
               >
-                <span className="inline-flex items-center gap-1">
-                  <Cpu className="w-3 h-3" style={{ color: 'var(--agear-accent)' }} />
+                <span className="inline-flex items-center gap-1.5">
+                  <Cpu className="w-3.5 h-3.5" style={{ color: 'var(--agear-accent)' }} />
                   <span>적용된 기어 설계 수학 모델</span>
                 </span>
-                {showMathLogic ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                {showMathLogic ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
               </button>
               {showMathLogic && (
-                <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[10.5px] leading-relaxed text-slate-600 dark:text-slate-300 space-y-0.5 font-mono">
+                <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[11.5px] leading-relaxed text-slate-600 dark:text-slate-300 space-y-0.5 font-mono">
                   <div>• 인볼루트: x(θ)=r_b(cosθ+θsinθ), y(θ)=r_b(sinθ-θcosθ)</div>
                   <div>• 역함수(Newton-Raphson): inv(φ)=tan(φ)-φ (10⁻¹¹ 정밀도)</div>
                   <div>• 내/외접 스플라인: ISO 4156 / 베벨: ISO 23509</div>
@@ -4292,10 +4375,13 @@ const GearDesignPanel: React.FC<{
         </div>
 
         {/* Col 2: 치형 세부 (기준값 | 공차 min-max | 중간값 계산) */}
-        <div className="p-3.5 flex flex-col justify-between min-w-0 border-b 2xl:border-b-0 2xl:border-r border-slate-200/80 dark:border-slate-800">
+        <div
+          data-export-panel="gear-profile"
+          className="p-3.5 flex flex-col justify-between min-w-0 border-b 2xl:border-b-0 2xl:border-r border-slate-200/80 dark:border-slate-800"
+        >
           <div>
             <div className="flex items-center justify-between gap-1 mb-2">
-              <div className="flex items-center gap-1 min-w-0">
+              <div className="flex items-center gap-1.5 min-w-0">
                 <h3 className="text-[13px] font-bold text-slate-900 dark:text-slate-100 shrink-0">
                   치형 세부
                 </h3>
@@ -4305,7 +4391,10 @@ const GearDesignPanel: React.FC<{
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="sm:hidden text-[11px] font-medium text-slate-400 dark:text-slate-500 whitespace-nowrap">
+                  ← 좌우 스크롤 →
+                </span>
                 {fineTuneCount > 0 && (
                   <button
                     type="button"
@@ -4320,98 +4409,174 @@ const GearDesignPanel: React.FC<{
               </div>
             </div>
 
-            <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg">
-              <table className="w-full min-w-[380px] table-fixed text-[12.5px] border-collapse">
-                <colgroup>
-                  <col className="w-[29%]" />
-                  <col className="w-[21%]" />
-                  <col className="w-[14.5%]" />
-                  <col className="w-[14.5%]" />
-                  <col className="w-[21%]" />
-                </colgroup>
-                <thead>
-                  <tr className="agear-sheet-thead text-[11.5px] font-semibold">
-                    <th className="py-2 px-1.5 text-center border-r border-white/15">치형 세부</th>
-                    <th className="py-2 px-1.5 text-center border-r border-white/15">기준값</th>
-                    <th colSpan={2} className="py-2 px-1.5 text-center border-r border-white/15">
-                      공차(min-max)
-                    </th>
-                    <th className="py-1.5 px-1 text-center">중간값</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {DETAIL_FINE_TUNE_FIELDS.map((field, rowIdx) => {
-                    const hasThicknessOverride =
-                      (typeof specs.fineTune?.toothThickness === 'number' &&
-                        Number.isFinite(specs.fineTune.toothThickness) &&
-                        specs.fineTune.toothThickness > 0) ||
-                      (typeof specs.fineTune?.circularSpaceThickness === 'number' &&
-                        Number.isFinite(specs.fineTune.circularSpaceThickness) &&
-                        specs.fineTune.circularSpaceThickness > 0);
+            <div className="relative border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[420px] table-fixed text-[12.5px] border-collapse">
+                  <colgroup>
+                    <col className="w-[28%]" />
+                    <col className="w-[21%]" />
+                    <col className="w-[15%]" />
+                    <col className="w-[15%]" />
+                    <col className="w-[21%]" />
+                  </colgroup>
+                  <thead>
+                    <tr className="agear-sheet-thead text-[12px] font-semibold">
+                      <th className="py-2 px-1.5 text-center border-r border-white/15">치형 세부</th>
+                      <th className="py-2 px-1.5 text-center border-r border-white/15">기준값</th>
+                      <th colSpan={2} className="py-2 px-1.5 text-center border-r border-white/15">
+                        공차(min-max)
+                      </th>
+                      <th className="py-2 px-1.5 text-center">중간값</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {DETAIL_FINE_TUNE_FIELDS.map((field, rowIdx) => {
+                      const hasThicknessOverride =
+                        (typeof specs.fineTune?.toothThickness === 'number' &&
+                          Number.isFinite(specs.fineTune.toothThickness) &&
+                          specs.fineTune.toothThickness > 0) ||
+                        (typeof specs.fineTune?.circularSpaceThickness === 'number' &&
+                          Number.isFinite(specs.fineTune.circularSpaceThickness) &&
+                          specs.fineTune.circularSpaceThickness > 0);
 
-                    const defaultVal =
-                      field.key === 'toothThickness'
-                        ? metrics.circularToothThicknessDefault
-                        : field.key === 'circularSpaceThickness'
-                        ? metrics.circularSpaceThicknessDefault
-                        : metrics.fineTuneDefaults[field.key];
-                    const overrideVal = specs.fineTune?.[field.key];
-                    const isOverridden =
-                      field.key === 'toothThickness' || field.key === 'circularSpaceThickness'
-                        ? hasThicknessOverride
-                        : typeof overrideVal === 'number' &&
-                          Number.isFinite(overrideVal) &&
-                          (field.allowZero ? overrideVal >= 0 : overrideVal > 0);
-                    const displayOverrideVal =
-                      field.key === 'toothThickness'
-                        ? hasThicknessOverride
-                          ? metrics.circularToothThickness
-                          : undefined
-                        : field.key === 'circularSpaceThickness'
-                        ? hasThicknessOverride
-                          ? metrics.circularSpaceThickness
-                          : undefined
-                        : isOverridden
-                        ? overrideVal
-                        : undefined;
-                    const activeVal = getActiveRefValue(field.key);
+                      const defaultVal =
+                        field.key === 'toothThickness'
+                          ? metrics.circularToothThicknessDefault
+                          : field.key === 'circularSpaceThickness'
+                          ? metrics.circularSpaceThicknessDefault
+                          : metrics.fineTuneDefaults[field.key];
+                      const overrideVal = specs.fineTune?.[field.key];
+                      const isOverridden =
+                        field.key === 'toothThickness' || field.key === 'circularSpaceThickness'
+                          ? hasThicknessOverride
+                          : typeof overrideVal === 'number' &&
+                            Number.isFinite(overrideVal) &&
+                            (field.allowZero ? overrideVal >= 0 : overrideVal > 0);
+                      const displayOverrideVal =
+                        field.key === 'toothThickness'
+                          ? hasThicknessOverride
+                            ? metrics.circularToothThickness
+                            : undefined
+                          : field.key === 'circularSpaceThickness'
+                          ? hasThicknessOverride
+                            ? metrics.circularSpaceThickness
+                            : undefined
+                          : isOverridden
+                          ? overrideVal
+                          : undefined;
+                      const activeVal = getActiveRefValue(field.key);
 
-                    const rawTol = specs.fineTuneTolerances?.[field.key] as
-                      | { min?: string; max?: string }
-                      | string
-                      | undefined;
-                    const tolMin = typeof rawTol === 'string' ? rawTol : rawTol?.min;
-                    const tolMax = typeof rawTol === 'string' ? undefined : rawTol?.max;
-                    const midpoint = calcToleranceMidpoint(activeVal, tolMin, tolMax);
+                      const rawTol = specs.fineTuneTolerances?.[field.key] as
+                        | { min?: string; max?: string }
+                        | string
+                        | undefined;
+                      const tolMin = typeof rawTol === 'string' ? rawTol : rawTol?.min;
+                      const tolMax = typeof rawTol === 'string' ? undefined : rawTol?.max;
+                      const midpoint = calcToleranceMidpoint(activeVal, tolMin, tolMax);
 
-                    const rowFocused = focusedFeatures.includes(field.focusKey);
-                    const rowDotColor =
-                      field.focusKey in resolvedLineStyles
-                        ? resolvedLineStyles[field.focusKey as GearDiameterLineKey].color
-                        : field.focusKey === 'profileCrown'
-                        ? '#8b5cf6'
-                        : field.focusKey === 'leadCrown'
-                        ? '#ec4899'
-                        : accentColor;
+                      const rowFocused = focusedFeatures.includes(field.focusKey);
+                      const rowDotColor =
+                        field.focusKey in resolvedLineStyles
+                          ? resolvedLineStyles[field.focusKey as GearDiameterLineKey].color
+                          : field.focusKey === 'profileCrown'
+                          ? '#8b5cf6'
+                          : field.focusKey === 'leadCrown'
+                          ? '#ec4899'
+                          : accentColor;
 
-                    const linkedLeftBorder = field.isLinkedGroup
-                      ? 'border-l-2 border-l-[#1E3A5F] dark:border-l-sky-400'
-                      : '';
+                      const linkedLeftBorder = field.isLinkedGroup
+                        ? 'border-l-2 border-l-[#1E3A5F] dark:border-l-sky-400'
+                        : '';
 
-                    if (field.isPinRef) {
+                      if (field.isPinRef) {
+                        return (
+                          <tr
+                            key={field.key}
+                            className={`excel-nav-row ${linkedLeftBorder} bg-sky-50/55 dark:bg-sky-950/25 border-t-2 border-t-slate-300 dark:border-t-slate-700 ${
+                              rowFocused ? 'bg-blue-50/80 dark:bg-blue-950/35' : ''
+                            }`}
+                          >
+                            <td className="h-[32px] px-1.5 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap overflow-hidden">
+                              <button
+                                type="button"
+                                tabIndex={-1}
+                                onClick={() => toggleFocusFeature(field.focusKey)}
+                                title={`Pin dia (dp) — 입력 시 OPD·치두께(s)·Circular Space(e) 초기 연동 (권장 ${metrics.idealPinDia.toFixed(3)} mm)`}
+                                className="inline-flex items-center gap-1 text-left group cursor-pointer max-w-full"
+                              >
+                                <span
+                                  className="w-1.5 h-1.5 rounded-full shrink-0"
+                                  style={{ backgroundColor: rowDotColor }}
+                                />
+                                <span
+                                  className={`font-semibold leading-none truncate ${
+                                    rowFocused
+                                      ? 'text-[#1E3A5F] dark:text-sky-300 underline underline-offset-2'
+                                      : 'text-slate-800 dark:text-slate-100 group-hover:text-[#1E3A5F] dark:group-hover:text-sky-300'
+                                  }`}
+                                >
+                                  {field.label}
+                                </span>
+                              </button>
+                            </td>
+                            <td className="h-[32px] p-0 border-r border-slate-200 dark:border-slate-800">
+                              <FineTuneInputCell
+                                value={displayOverrideVal}
+                                placeholder={metrics.idealPinDia.toFixed(field.decimals)}
+                                decimals={field.decimals}
+                                flush
+                                locked={isLocked}
+                                onLockedClick={onLockedClick}
+                                excelCell={{ grid: 'detail', row: rowIdx, col: 0 }}
+                                onCommit={(nextVal) => updateFineTune('measurePinDia', nextVal)}
+                                onGridPaste={(txt) => handleDetailGridPaste(rowIdx, 'val', txt)}
+                              />
+                            </td>
+                            <td
+                              colSpan={2}
+                              className="h-[32px] px-1 border-r border-slate-200 dark:border-slate-800 text-center whitespace-nowrap overflow-hidden text-[11px] font-mono text-slate-500 dark:text-slate-400"
+                              title="Pin 입력 시 아래 OPD · 치두께(s) · Circular Space(e)가 초기 연동되며 이후 상호 변동됩니다"
+                            >
+                              <span className="font-semibold text-[#1E3A5F] dark:text-sky-300">
+                                연동 · 권장 {metrics.idealPinDia.toFixed(2)}
+                              </span>
+                            </td>
+                            <td className="h-[32px] p-0 whitespace-nowrap">
+                              <div
+                                title={`적용 기준핀 Ø${metrics.measurePinDia.toFixed(3)} mm (${mmToIn(metrics.measurePinDia).toFixed(4)} in)`}
+                                className="w-full h-full flex items-center justify-end px-1.5 text-[12px] font-mono-num font-semibold bg-slate-100/90 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200"
+                              >
+                                Ø{metrics.measurePinDia.toFixed(2)}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      }
+
+                      const isOverPinRow = field.key === 'overPin';
+                      const overPinShortLabel = gear.gearType === '스플라인(IN)' ? 'OBD' : 'OPD';
+
                       return (
                         <tr
                           key={field.key}
-                          className={`excel-nav-row ${linkedLeftBorder} bg-sky-50/55 dark:bg-sky-950/25 border-t-2 border-t-slate-300 dark:border-t-slate-700 ${
-                            rowFocused ? 'bg-blue-50/80 dark:bg-blue-950/35' : ''
+                          className={`excel-nav-row border-t border-slate-200 dark:border-slate-800 ${linkedLeftBorder} ${
+                            rowFocused
+                              ? 'bg-sky-50/80 dark:bg-sky-950/30'
+                              : field.isLinkedGroup
+                              ? 'bg-sky-50/25 dark:bg-sky-950/10 hover:bg-sky-50/60 dark:hover:bg-sky-950/25'
+                              : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/30'
                           }`}
                         >
-                          <td className="h-[25px] px-1.5 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap overflow-hidden">
+                          <td className="h-[32px] px-1.5 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap overflow-hidden">
                             <button
                               type="button"
                               tabIndex={-1}
                               onClick={() => toggleFocusFeature(field.focusKey)}
-                              title={`Pin dia (dp) — 입력 시 OPD·치두께(s)·Circular Space(e) 초기 연동 (권장 ${metrics.idealPinDia.toFixed(3)} mm)`}
+                              title={
+                                isOverPinRow
+                                  ? `${overPinShortLabel} (${gear.gearType === '스플라인(IN)' ? '핀간 거리 M_Ri' : '오버핀 M_Re'}) · 기준핀 dp = ${metrics.measurePinDia.toFixed(3)} mm · 치두께(s)·Circular Space(e) 상호 연동`
+                                  : `${field.label} (${field.subLabel}) — 클릭 시 부문 보기 다중 선택/해제`
+                              }
                               className="inline-flex items-center gap-1 text-left group cursor-pointer max-w-full"
                             >
                               <span
@@ -4425,147 +4590,89 @@ const GearDesignPanel: React.FC<{
                                     : 'text-slate-800 dark:text-slate-100 group-hover:text-[#1E3A5F] dark:group-hover:text-sky-300'
                                 }`}
                               >
-                                {field.label}
+                                {isOverPinRow ? overPinShortLabel : field.label}
                               </span>
+                              {isOverPinRow && (
+                                <span className="text-[11px] font-mono-num text-slate-400 dark:text-slate-500 leading-none shrink-0">
+                                  Ø{metrics.measurePinDia.toFixed(2)}
+                                </span>
+                              )}
                             </button>
                           </td>
-                          <td className="h-[25px] p-0 border-r border-slate-200 dark:border-slate-800">
+                          <td className="h-[32px] p-0 border-r border-slate-200 dark:border-slate-800">
                             <FineTuneInputCell
                               value={displayOverrideVal}
-                              placeholder={metrics.idealPinDia.toFixed(field.decimals)}
+                              placeholder={defaultVal.toFixed(field.decimals)}
                               decimals={field.decimals}
+                              allowZero={field.allowZero}
                               flush
+                              locked={isLocked}
+                              onLockedClick={onLockedClick}
                               excelCell={{ grid: 'detail', row: rowIdx, col: 0 }}
-                              onCommit={(nextVal) => updateFineTune('measurePinDia', nextVal)}
+                              onCommit={(nextVal) => updateFineTune(field.key, nextVal, field.allowZero)}
                               onGridPaste={(txt) => handleDetailGridPaste(rowIdx, 'val', txt)}
                             />
                           </td>
-                          <td
-                            colSpan={2}
-                            className="h-[25px] px-1 border-r border-slate-200 dark:border-slate-800 text-center whitespace-nowrap overflow-hidden text-[9.5px] font-mono text-slate-500 dark:text-slate-400"
-                            title="Pin 입력 시 아래 OPD · 치두께(s) · Circular Space(e)가 초기 연동되며 이후 상호 변동됩니다"
-                          >
-                            <span className="font-semibold text-[#1E3A5F] dark:text-sky-300">
-                              연동 · 권장 {metrics.idealPinDia.toFixed(2)}
-                            </span>
+                          <td className="h-[32px] p-0 border-r border-slate-200 dark:border-slate-800">
+                            <FineTuneToleranceCell
+                              value={tolMin}
+                              placeholder="min"
+                              flush
+                              locked={isLocked}
+                              onLockedClick={onLockedClick}
+                              excelCell={{ grid: 'detail', row: rowIdx, col: 1 }}
+                              onCommit={(nextMin) => updateFineTuneTolerance(field.key, 'min', nextMin)}
+                              onGridPaste={(txt) => handleDetailGridPaste(rowIdx, 'min', txt)}
+                            />
                           </td>
-                          <td className="h-[25px] p-0 whitespace-nowrap">
-                            <div
-                              title={`적용 기준핀 Ø${metrics.measurePinDia.toFixed(3)} mm (${mmToIn(metrics.measurePinDia).toFixed(4)} in)`}
-                              className="w-full h-full flex items-center justify-end px-1.5 text-[10.5px] font-mono-num font-semibold bg-slate-100/90 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200"
-                            >
-                              Ø{metrics.measurePinDia.toFixed(2)}
+                          <td className="h-[32px] p-0 border-r border-slate-200 dark:border-slate-800">
+                            <FineTuneToleranceCell
+                              value={tolMax}
+                              placeholder="max"
+                              flush
+                              locked={isLocked}
+                              onLockedClick={onLockedClick}
+                              excelCell={{ grid: 'detail', row: rowIdx, col: 2 }}
+                              onCommit={(nextMax) => updateFineTuneTolerance(field.key, 'max', nextMax)}
+                              onGridPaste={(txt) => handleDetailGridPaste(rowIdx, 'max', txt)}
+                            />
+                          </td>
+                          <td className="h-[32px] p-0 whitespace-nowrap">
+                            <div className="w-full h-full flex items-center justify-end px-1.5 text-[12px] font-mono-num font-semibold bg-amber-50/90 dark:bg-amber-900/35 text-amber-950 dark:text-amber-200">
+                              {midpoint.toFixed(field.decimals)}
                             </div>
                           </td>
                         </tr>
                       );
-                    }
-
-                    const isOverPinRow = field.key === 'overPin';
-                    const overPinShortLabel = gear.gearType === '스플라인(IN)' ? 'OBD' : 'OPD';
-
-                    return (
-                      <tr
-                        key={field.key}
-                        className={`excel-nav-row border-t border-slate-200 dark:border-slate-800 ${linkedLeftBorder} ${
-                          rowFocused
-                            ? 'bg-sky-50/80 dark:bg-sky-950/30'
-                            : field.isLinkedGroup
-                            ? 'bg-sky-50/25 dark:bg-sky-950/10 hover:bg-sky-50/60 dark:hover:bg-sky-950/25'
-                            : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/30'
-                        }`}
-                      >
-                        <td className="h-[25px] px-1.5 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap overflow-hidden">
-                          <button
-                            type="button"
-                            tabIndex={-1}
-                            onClick={() => toggleFocusFeature(field.focusKey)}
-                            title={
-                              isOverPinRow
-                                ? `${overPinShortLabel} (${gear.gearType === '스플라인(IN)' ? '핀간 거리 M_Ri' : '오버핀 M_Re'}) · 기준핀 dp = ${metrics.measurePinDia.toFixed(3)} mm · 치두께(s)·Circular Space(e) 상호 연동`
-                                : `${field.label} (${field.subLabel}) — 클릭 시 부문 보기 다중 선택/해제`
-                            }
-                            className="inline-flex items-center gap-1 text-left group cursor-pointer max-w-full"
-                          >
-                            <span
-                              className="w-1.5 h-1.5 rounded-full shrink-0"
-                              style={{ backgroundColor: rowDotColor }}
-                            />
-                            <span
-                              className={`font-semibold leading-none truncate ${
-                                rowFocused
-                                  ? 'text-[#1E3A5F] dark:text-sky-300 underline underline-offset-2'
-                                  : 'text-slate-800 dark:text-slate-100 group-hover:text-[#1E3A5F] dark:group-hover:text-sky-300'
-                              }`}
-                            >
-                              {isOverPinRow ? overPinShortLabel : field.label}
-                            </span>
-                            {isOverPinRow && (
-                              <span className="text-[9.5px] font-mono-num text-slate-400 dark:text-slate-500 leading-none shrink-0">
-                                Ø{metrics.measurePinDia.toFixed(2)}
-                              </span>
-                            )}
-                          </button>
-                        </td>
-                        <td className="h-[25px] p-0 border-r border-slate-200 dark:border-slate-800">
-                          <FineTuneInputCell
-                            value={displayOverrideVal}
-                            placeholder={defaultVal.toFixed(field.decimals)}
-                            decimals={field.decimals}
-                            allowZero={field.allowZero}
-                            flush
-                            excelCell={{ grid: 'detail', row: rowIdx, col: 0 }}
-                            onCommit={(nextVal) => updateFineTune(field.key, nextVal, field.allowZero)}
-                            onGridPaste={(txt) => handleDetailGridPaste(rowIdx, 'val', txt)}
-                          />
-                        </td>
-                        <td className="h-[25px] p-0 border-r border-slate-200 dark:border-slate-800">
-                          <FineTuneToleranceCell
-                            value={tolMin}
-                            placeholder="min"
-                            flush
-                            excelCell={{ grid: 'detail', row: rowIdx, col: 1 }}
-                            onCommit={(nextMin) => updateFineTuneTolerance(field.key, 'min', nextMin)}
-                            onGridPaste={(txt) => handleDetailGridPaste(rowIdx, 'min', txt)}
-                          />
-                        </td>
-                        <td className="h-[25px] p-0 border-r border-slate-200 dark:border-slate-800">
-                          <FineTuneToleranceCell
-                            value={tolMax}
-                            placeholder="max"
-                            flush
-                            excelCell={{ grid: 'detail', row: rowIdx, col: 2 }}
-                            onCommit={(nextMax) => updateFineTuneTolerance(field.key, 'max', nextMax)}
-                            onGridPaste={(txt) => handleDetailGridPaste(rowIdx, 'max', txt)}
-                          />
-                        </td>
-                        <td className="h-[25px] p-0 whitespace-nowrap">
-                          <div className="w-full h-full flex items-center justify-end px-1.5 text-[11px] font-mono-num font-semibold bg-amber-50/90 dark:bg-amber-900/35 text-amber-950 dark:text-amber-200">
-                            {midpoint.toFixed(field.decimals)}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              {/* Subtle right-edge scroll fade affordance on mobile (390px) */}
+              <div
+                aria-hidden="true"
+                className="sm:hidden pointer-events-none absolute top-0 right-0 bottom-0 w-5 bg-gradient-to-l from-white/95 dark:from-slate-900/95 to-transparent"
+              />
             </div>
           </div>
 
-          <p className="mt-1.5 text-[10px] text-slate-400 dark:text-slate-500 leading-tight truncate">
+          <p className="mt-1.5 text-[11px] text-slate-400 dark:text-slate-500 leading-tight truncate">
             Pin 입력 → OPD·치두께·Space 초기화 · 이후 OPD↔치두께↔Space 상호 연동 · ↑↓ Enter 이동
           </p>
         </div>
 
         {/* Col 3: 전위량 상세 (치수, inch 계산 + 상대 기어 참조) */}
-        <div className="p-3.5 flex flex-col justify-between space-y-2.5 min-w-0 border-b xl:border-b-0 xl:border-r border-slate-200/80 dark:border-slate-800">
+        <div
+          data-export-panel="gear-shift"
+          className="p-3.5 flex flex-col justify-between space-y-2.5 min-w-0 border-b xl:border-b-0 xl:border-r border-slate-200/80 dark:border-slate-800"
+        >
           <div className="space-y-2.5">
             <div>
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-[13px] font-bold text-slate-900 dark:text-slate-100">
                   전위량 상세
                 </h3>
-                <span className="text-[11.5px] font-mono text-slate-400">mm / inch</span>
+                <span className="text-xs font-mono text-slate-400">mm / inch</span>
               </div>
 
               <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
@@ -4576,7 +4683,7 @@ const GearDesignPanel: React.FC<{
                     <col className="w-[28.5%]" />
                   </colgroup>
                   <thead>
-                    <tr className="agear-sheet-thead text-[11.5px] font-semibold">
+                    <tr className="agear-sheet-thead text-[12px] font-semibold">
                       <th className="py-2 px-1.5 text-center border-r border-white/15">항목</th>
                       <th className="py-2 px-1 text-center border-r border-white/15">치수 (mm)</th>
                       <th className="py-2 px-1 text-center">(inch)</th>
@@ -4584,11 +4691,11 @@ const GearDesignPanel: React.FC<{
                   </thead>
                   <tbody>
                     <tr className="excel-nav-row border-t border-slate-200 dark:border-slate-800 hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
-                      <td className="h-[25px] px-2 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap overflow-hidden">
+                      <td className="h-[32px] px-2 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap overflow-hidden">
                         <span className="font-semibold text-slate-800 dark:text-slate-100">치고</span>
-                        <span className="ml-1 text-[10px] text-slate-400">h</span>
+                        <span className="ml-1 text-[11px] text-slate-400">h</span>
                       </td>
-                      <td className="h-[25px] p-0 border-r border-slate-200 dark:border-slate-800">
+                      <td className="h-[32px] p-0 border-r border-slate-200 dark:border-slate-800">
                         <FineTuneInputCell
                           value={
                             typeof specs.fineTune?.gearDepth === 'number' &&
@@ -4599,23 +4706,25 @@ const GearDesignPanel: React.FC<{
                           }
                           placeholder={metrics.fineTuneDefaults.gearDepth.toFixed(3)}
                           flush
+                          locked={isLocked}
+                          onLockedClick={onLockedClick}
                           excelCell={{ grid: 'shift', row: 0, col: 0 }}
                           onCommit={(v) => updateFineTune('gearDepth', v)}
                         />
                       </td>
-                      <td className="h-[25px] p-0 whitespace-nowrap">
-                        <div className="w-full h-full flex items-center justify-end px-1.5 text-[11px] font-mono-num font-semibold bg-amber-50/90 dark:bg-amber-900/35 text-amber-950 dark:text-amber-200">
+                      <td className="h-[32px] p-0 whitespace-nowrap">
+                        <div className="w-full h-full flex items-center justify-end px-1.5 text-[12px] font-mono-num font-semibold bg-amber-50/90 dark:bg-amber-900/35 text-amber-950 dark:text-amber-200">
                           {mmToIn(metrics.gearDepth).toFixed(4)}
                         </div>
                       </td>
                     </tr>
 
                     <tr className="excel-nav-row border-t border-slate-200 dark:border-slate-800 hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
-                      <td className="h-[25px] px-2 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap overflow-hidden">
+                      <td className="h-[32px] px-2 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap overflow-hidden">
                         <span className="font-semibold text-slate-800 dark:text-slate-100">Addendum</span>
-                        <span className="ml-1 text-[10px] text-slate-400">ha</span>
+                        <span className="ml-1 text-[11px] text-slate-400">ha</span>
                       </td>
-                      <td className="h-[25px] p-0 border-r border-slate-200 dark:border-slate-800">
+                      <td className="h-[32px] p-0 border-r border-slate-200 dark:border-slate-800">
                         <FineTuneInputCell
                           value={
                             typeof specs.fineTune?.addendum === 'number' &&
@@ -4626,23 +4735,25 @@ const GearDesignPanel: React.FC<{
                           }
                           placeholder={metrics.fineTuneDefaults.addendum.toFixed(3)}
                           flush
+                          locked={isLocked}
+                          onLockedClick={onLockedClick}
                           excelCell={{ grid: 'shift', row: 1, col: 0 }}
                           onCommit={(v) => updateFineTune('addendum', v)}
                         />
                       </td>
-                      <td className="h-[25px] p-0 whitespace-nowrap">
-                        <div className="w-full h-full flex items-center justify-end px-1.5 text-[11px] font-mono-num font-semibold bg-amber-50/90 dark:bg-amber-900/35 text-amber-950 dark:text-amber-200">
+                      <td className="h-[32px] p-0 whitespace-nowrap">
+                        <div className="w-full h-full flex items-center justify-end px-1.5 text-[12px] font-mono-num font-semibold bg-amber-50/90 dark:bg-amber-900/35 text-amber-950 dark:text-amber-200">
                           {mmToIn(metrics.addendum).toFixed(4)}
                         </div>
                       </td>
                     </tr>
 
                     <tr className="excel-nav-row border-t border-slate-200 dark:border-slate-800 hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
-                      <td className="h-[25px] px-2 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap overflow-hidden">
+                      <td className="h-[32px] px-2 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap overflow-hidden">
                         <span className="font-semibold text-slate-800 dark:text-slate-100">Dedendum</span>
-                        <span className="ml-1 text-[10px] text-slate-400">hf</span>
+                        <span className="ml-1 text-[11px] text-slate-400">hf</span>
                       </td>
-                      <td className="h-[25px] p-0 border-r border-slate-200 dark:border-slate-800">
+                      <td className="h-[32px] p-0 border-r border-slate-200 dark:border-slate-800">
                         <FineTuneInputCell
                           value={
                             typeof specs.fineTune?.dedendum === 'number' &&
@@ -4653,12 +4764,14 @@ const GearDesignPanel: React.FC<{
                           }
                           placeholder={metrics.fineTuneDefaults.dedendum.toFixed(3)}
                           flush
+                          locked={isLocked}
+                          onLockedClick={onLockedClick}
                           excelCell={{ grid: 'shift', row: 2, col: 0 }}
                           onCommit={(v) => updateFineTune('dedendum', v)}
                         />
                       </td>
-                      <td className="h-[25px] p-0 whitespace-nowrap">
-                        <div className="w-full h-full flex items-center justify-end px-1.5 text-[11px] font-mono-num font-semibold bg-amber-50/90 dark:bg-amber-900/35 text-amber-950 dark:text-amber-200">
+                      <td className="h-[32px] p-0 whitespace-nowrap">
+                        <div className="w-full h-full flex items-center justify-end px-1.5 text-[12px] font-mono-num font-semibold bg-amber-50/90 dark:bg-amber-900/35 text-amber-950 dark:text-amber-200">
                           {mmToIn(metrics.dedendum).toFixed(4)}
                         </div>
                       </td>
@@ -4668,11 +4781,11 @@ const GearDesignPanel: React.FC<{
                       className="excel-nav-row border-t border-slate-200 dark:border-slate-800 hover:bg-slate-50/70 dark:hover:bg-slate-800/30"
                       title="Circular Tooth Thickness (s) — OPD(M) · Circular Space(e) 상호 연동"
                     >
-                      <td className="h-[25px] px-2 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap overflow-hidden">
+                      <td className="h-[32px] px-2 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap overflow-hidden">
                         <span className="font-semibold text-slate-800 dark:text-slate-100">치두께</span>
-                        <span className="ml-1 text-[10px] text-slate-400">s</span>
+                        <span className="ml-1 text-[11px] text-slate-400">s</span>
                       </td>
-                      <td className="h-[25px] p-0 border-r border-slate-200 dark:border-slate-800">
+                      <td className="h-[32px] p-0 border-r border-slate-200 dark:border-slate-800">
                         <FineTuneInputCell
                           value={
                             (typeof specs.fineTune?.toothThickness === 'number' &&
@@ -4686,12 +4799,14 @@ const GearDesignPanel: React.FC<{
                           }
                           placeholder={metrics.circularToothThicknessDefault.toFixed(3)}
                           flush
+                          locked={isLocked}
+                          onLockedClick={onLockedClick}
                           excelCell={{ grid: 'shift', row: 3, col: 0 }}
                           onCommit={(v) => updateFineTune('toothThickness', v)}
                         />
                       </td>
-                      <td className="h-[25px] p-0 whitespace-nowrap">
-                        <div className="w-full h-full flex items-center justify-end px-1.5 text-[11px] font-mono-num font-semibold bg-amber-50/90 dark:bg-amber-900/35 text-amber-950 dark:text-amber-200">
+                      <td className="h-[32px] p-0 whitespace-nowrap">
+                        <div className="w-full h-full flex items-center justify-end px-1.5 text-[12px] font-mono-num font-semibold bg-amber-50/90 dark:bg-amber-900/35 text-amber-950 dark:text-amber-200">
                           {mmToIn(metrics.circularToothThickness).toFixed(5)}
                         </div>
                       </td>
@@ -4701,13 +4816,13 @@ const GearDesignPanel: React.FC<{
                       className="excel-nav-row border-t border-slate-200 dark:border-slate-800 hover:bg-slate-50/70 dark:hover:bg-slate-800/30"
                       title="Circular Space Thickness (e = p − s) — 이홈폭 · OPD(M) · 치두께(s) 상호 연동"
                     >
-                      <td className="h-[25px] px-2 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap overflow-hidden">
+                      <td className="h-[32px] px-2 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap overflow-hidden">
                         <span className="font-semibold text-slate-800 dark:text-slate-100">
                           Circular Space
                         </span>
-                        <span className="ml-1 text-[10px] text-slate-400">e</span>
+                        <span className="ml-1 text-[11px] text-slate-400">e</span>
                       </td>
-                      <td className="h-[25px] p-0 border-r border-slate-200 dark:border-slate-800">
+                      <td className="h-[32px] p-0 border-r border-slate-200 dark:border-slate-800">
                         <FineTuneInputCell
                           value={
                             (typeof specs.fineTune?.toothThickness === 'number' &&
@@ -4721,12 +4836,14 @@ const GearDesignPanel: React.FC<{
                           }
                           placeholder={metrics.circularSpaceThicknessDefault.toFixed(3)}
                           flush
+                          locked={isLocked}
+                          onLockedClick={onLockedClick}
                           excelCell={{ grid: 'shift', row: 4, col: 0 }}
                           onCommit={(v) => updateFineTune('circularSpaceThickness', v)}
                         />
                       </td>
-                      <td className="h-[25px] p-0 whitespace-nowrap">
-                        <div className="w-full h-full flex items-center justify-end px-1.5 text-[11px] font-mono-num font-semibold bg-amber-50/90 dark:bg-amber-900/35 text-amber-950 dark:text-amber-200">
+                      <td className="h-[32px] p-0 whitespace-nowrap">
+                        <div className="w-full h-full flex items-center justify-end px-1.5 text-[12px] font-mono-num font-semibold bg-amber-50/90 dark:bg-amber-900/35 text-amber-950 dark:text-amber-200">
                           {mmToIn(metrics.circularSpaceThickness).toFixed(5)}
                         </div>
                       </td>
@@ -4737,19 +4854,19 @@ const GearDesignPanel: React.FC<{
             </div>
 
             {/* 상대 기어 참조 */}
-            <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+            <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-[12.5px] font-bold text-slate-700 dark:text-slate-200">
                   상대 기어 참조
                 </span>
-                <span className="text-[10px] font-mono text-slate-400">자동 계산</span>
+                <span className="text-[11px] font-mono text-slate-400">자동 계산</span>
               </div>
-              <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden divide-y divide-slate-200 dark:divide-slate-800 text-[11px]">
-                <div className="grid grid-cols-[1fr_86px] items-stretch">
-                  <span className="flex items-center px-2 h-[25px] bg-slate-50/75 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap truncate">
+              <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden divide-y divide-slate-200 dark:divide-slate-800 text-[12px]">
+                <div className="grid grid-cols-[minmax(0,1fr)_104px] items-stretch">
+                  <span className="flex items-center px-2 min-h-[32px] bg-slate-50/75 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap truncate">
                     상대 잇수 (z₂)
                   </span>
-                  <div className="h-[25px] p-0">
+                  <div className="min-h-[32px] p-0">
                     <BasicNumInput
                       value={mateTeethSafe}
                       step={1}
@@ -4757,48 +4874,50 @@ const GearDesignPanel: React.FC<{
                       max={1000}
                       integer
                       flush
+                      locked={isLocked}
+                      onLockedClick={onLockedClick}
                       excelCell={{ grid: 'shift', row: 5, col: 0 }}
                       onChange={(v) => updateSpec('mateTeeth', Math.max(6, Math.round(v)))}
                     />
                   </div>
                 </div>
-                <div className="grid grid-cols-[1fr_86px] items-stretch">
-                  <span className="flex items-center px-2 h-[24px] bg-slate-50/75 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap truncate">
+                <div className="grid grid-cols-[minmax(0,1fr)_104px] items-stretch">
+                  <span className="flex items-center px-2 min-h-[30px] bg-slate-50/75 dark:bg-slate-900/60 text-slate-600 dark:text-slate-400 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap truncate">
                     중심거리 (a)
                   </span>
-                  <span className="flex items-center justify-end px-2 h-[24px] font-mono-num font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap">
+                  <span className="flex items-center justify-end px-2 min-h-[30px] font-mono-num font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap">
                     {matingCenterDistance.toFixed(3)} mm
                   </span>
                 </div>
-                <div className="grid grid-cols-[1fr_86px] items-stretch">
-                  <span className="flex items-center px-2 h-[24px] bg-slate-50/75 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap truncate">
+                <div className="grid grid-cols-[minmax(0,1fr)_104px] items-stretch">
+                  <span className="flex items-center px-2 min-h-[30px] bg-slate-50/75 dark:bg-slate-900/60 text-slate-600 dark:text-slate-400 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap truncate">
                     기어비 (i = z₂/z₁)
                   </span>
-                  <span className="flex items-center justify-end px-2 h-[24px] font-mono-num font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap">
+                  <span className="flex items-center justify-end px-2 min-h-[30px] font-mono-num font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap">
                     {gearRatio.toFixed(3)}
                   </span>
                 </div>
-                <div className="grid grid-cols-[1fr_86px] items-stretch">
-                  <span className="flex items-center px-2 h-[24px] bg-slate-50/75 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap truncate">
+                <div className="grid grid-cols-[minmax(0,1fr)_104px] items-stretch">
+                  <span className="flex items-center px-2 min-h-[30px] bg-slate-50/75 dark:bg-slate-900/60 text-slate-600 dark:text-slate-400 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap truncate">
                     원주피치 (p)
                   </span>
-                  <span className="flex items-center justify-end px-2 h-[24px] font-mono-num font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap">
+                  <span className="flex items-center justify-end px-2 min-h-[30px] font-mono-num font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap">
                     {metrics.circularPitch.toFixed(3)} mm
                   </span>
                 </div>
-                <div className="grid grid-cols-[1fr_86px] items-stretch">
-                  <span className="flex items-center px-2 h-[24px] bg-slate-50/75 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap truncate">
+                <div className="grid grid-cols-[minmax(0,1fr)_104px] items-stretch">
+                  <span className="flex items-center px-2 min-h-[30px] bg-slate-50/75 dark:bg-slate-900/60 text-slate-600 dark:text-slate-400 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap truncate">
                     정면모듈 (mt)
                   </span>
-                  <span className="flex items-center justify-end px-2 h-[24px] font-mono-num font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap">
+                  <span className="flex items-center justify-end px-2 min-h-[30px] font-mono-num font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap">
                     {metrics.transverseModule.toFixed(4)} mm
                   </span>
                 </div>
-                <div className="grid grid-cols-[1fr_86px] items-stretch">
-                  <span className="flex items-center px-2 h-[24px] bg-slate-50/75 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap truncate">
+                <div className="grid grid-cols-[minmax(0,1fr)_104px] items-stretch">
+                  <span className="flex items-center px-2 min-h-[30px] bg-slate-50/75 dark:bg-slate-900/60 text-slate-600 dark:text-slate-400 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap truncate">
                     정면압력각 (αt)
                   </span>
-                  <span className="flex items-center justify-end px-2 h-[24px] font-mono-num font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap">
+                  <span className="flex items-center justify-end px-2 min-h-[30px] font-mono-num font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap">
                     {metrics.transversePressureAngle.toFixed(3)}°
                   </span>
                 </div>
@@ -4806,31 +4925,31 @@ const GearDesignPanel: React.FC<{
             </div>
           </div>
 
-          <p className="text-[10px] text-slate-400 dark:text-slate-500 leading-tight truncate">
+          <p className="text-[11px] text-slate-400 dark:text-slate-500 leading-tight truncate">
             치두께(s)·Circular Space(e) 변경 시 OPD(M)·걸치기(Wk) 자동 연동
           </p>
         </div>
 
         {/* Col 4: 두께 측정 (상단) + 공정검토(두께 검토) (하단, 3항목 상호 연계) */}
-        <div className="flex flex-col min-w-0">
+        <div data-export-panel="gear-review" className="flex flex-col min-w-0">
           {/* Section 4-1: 두께 측정 */}
-          <div className="p-3 pb-2.5 border-b border-slate-200/80 dark:border-slate-800">
-            <div className="flex items-center justify-between mb-1.5">
-              <h3 className="text-[12.5px] font-bold text-slate-900 dark:text-slate-100">
+          <div className="p-3.5 pb-3 border-b border-slate-200/80 dark:border-slate-800">
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-[13px] font-bold text-slate-900 dark:text-slate-100">
                 두께 측정
               </h3>
-              <span className="text-[10.5px] font-mono text-slate-400">측정 기준</span>
+              <span className="text-[11px] font-mono text-slate-400">측정 기준</span>
             </div>
 
-            <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden divide-y divide-slate-200 dark:divide-slate-800 text-[11px]">
-              <div className="grid grid-cols-[1fr_68px_62px] items-stretch">
+            <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden divide-y divide-slate-200 dark:divide-slate-800 text-[12px]">
+              <div className="grid grid-cols-[minmax(0,1fr)_76px_76px] items-stretch">
                 <div
-                  className="flex items-center px-2 h-[25px] bg-slate-50/75 dark:bg-slate-900/60 border-r border-slate-200 dark:border-slate-800 min-w-0 truncate"
+                  className="flex items-center px-2 min-h-[32px] bg-slate-50/75 dark:bg-slate-900/60 border-r border-slate-200 dark:border-slate-800 min-w-0 truncate"
                   title={`치형 세부 Pin dia (dp) 입력과 실시간 동기화 · 권장 ${metrics.idealPinDia.toFixed(3)} mm`}
                 >
                   <span className="font-semibold text-slate-800 dark:text-slate-100 truncate">기준핀 (dp)</span>
                 </div>
-                <div className="h-[25px] p-0 border-r border-slate-200 dark:border-slate-800">
+                <div className="min-h-[32px] p-0 border-r border-slate-200 dark:border-slate-800">
                   <FineTuneInputCell
                     value={
                       typeof specs.fineTune?.measurePinDia === 'number' &&
@@ -4841,30 +4960,32 @@ const GearDesignPanel: React.FC<{
                     }
                     placeholder={metrics.idealPinDia.toFixed(3)}
                     flush
+                    locked={isLocked}
+                    onLockedClick={onLockedClick}
                     excelCell={{ grid: 'review', row: 0, col: 0 }}
                     onCommit={(v) => updateFineTune('measurePinDia', v)}
                   />
                 </div>
-                <div className="flex items-center justify-end px-1.5 h-[25px] text-[10px] font-mono-num text-slate-500 dark:text-slate-400 bg-slate-50/50 dark:bg-slate-900/40 whitespace-nowrap">
+                <div className="flex items-center justify-end px-1.5 min-h-[32px] text-[11.5px] font-mono-num text-slate-600 dark:text-slate-400 bg-slate-50/50 dark:bg-slate-900/40 whitespace-nowrap">
                   {mmToIn(metrics.measurePinDia).toFixed(4)} in
                 </div>
               </div>
 
-              <div className="grid grid-cols-[1fr_130px] items-stretch">
-                <span className="flex items-center px-2 h-[24px] bg-slate-50/75 dark:bg-slate-900/60 border-r border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 truncate">
+              <div className="grid grid-cols-[minmax(0,1fr)_140px] items-stretch">
+                <span className="flex items-center px-2 min-h-[30px] bg-slate-50/75 dark:bg-slate-900/60 border-r border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 truncate">
                   걸치기 잇수 (Span k)
                 </span>
-                <span className="flex items-center justify-end px-2 h-[24px] font-mono-num font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap">
+                <span className="flex items-center justify-end px-2 min-h-[30px] font-mono-num font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap">
                   {metrics.spanTeethK} teeth
                 </span>
               </div>
 
-              <div className="grid grid-cols-[1fr_130px] items-stretch">
-                <span className="flex items-center px-2 h-[24px] bg-slate-50/75 dark:bg-slate-900/60 border-r border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 truncate">
+              <div className="grid grid-cols-[minmax(0,1fr)_140px] items-stretch">
+                <span className="flex items-center px-2 min-h-[30px] bg-slate-50/75 dark:bg-slate-900/60 border-r border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 truncate">
                   언더컷 한계 (z_min)
                 </span>
                 <span
-                  className={`flex items-center justify-end px-2 h-[24px] font-mono-num font-semibold whitespace-nowrap ${
+                  className={`flex items-center justify-end px-2 min-h-[30px] font-mono-num font-semibold whitespace-nowrap ${
                     metrics.hasUndercutRisk
                       ? 'text-rose-600 dark:text-rose-400'
                       : 'text-emerald-600 dark:text-emerald-400'
@@ -4878,14 +4999,14 @@ const GearDesignPanel: React.FC<{
           </div>
 
           {/* Section 4-2: 공정검토(두께 검토) (두께 3항목 독립 연계 + 치저경/치고 독립 연계 + 3D 시뮬레이션) */}
-          <div className="p-3 pt-2.5 flex-1 flex flex-col justify-between">
+          <div className="p-3.5 pt-3 flex-1 flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between gap-1 mb-1.5">
-                <div className="flex items-center gap-1 min-w-0">
-                  <h3 className="text-[12.5px] font-bold text-slate-900 dark:text-slate-100 truncate">
+              <div className="flex items-center justify-between gap-1.5 mb-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <h3 className="text-[13px] font-bold text-slate-900 dark:text-slate-100 truncate">
                     공정검토(두께 검토)
                   </h3>
-                  <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 shrink-0 whitespace-nowrap">
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 shrink-0 whitespace-nowrap">
                     두께4·저경2
                   </span>
                 </div>
@@ -4905,43 +5026,43 @@ const GearDesignPanel: React.FC<{
                             color: resolvedLineStyles.simulation.color,
                           }
                     }
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10.5px] font-semibold rounded border transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1 px-2 py-1 text-[11.5px] font-semibold rounded border transition-colors cursor-pointer ${
                       processSimActive
                         ? 'shadow-xs hover:opacity-90'
                         : 'bg-white dark:bg-slate-950 hover:bg-slate-50 dark:hover:bg-slate-800'
                     }`}
                     title="검토 형상과 기존 형상을 2D/3D 기어에 동시 중첩 표시 (치수선 스타일에서 기존·검토 색상 모두 조정 가능)"
                   >
-                    <Layers className="w-3 h-3" />
+                    <Layers className="w-3.5 h-3.5" />
                     <span>시뮬레이션</span>
                   </button>
                   {hasReviewDiff && (
                     <button
                       type="button"
                       onClick={handleResetProcessReview}
-                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10.5px] font-medium rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-300 hover:text-rose-600 hover:border-rose-300 cursor-pointer"
+                      className="inline-flex items-center gap-0.5 px-1.5 py-1 text-[11.5px] font-medium rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-300 hover:text-rose-600 hover:border-rose-300 cursor-pointer"
                       title="공정검토(두께 검토) 초기화"
                     >
-                      <RotateCcw className="w-3 h-3" />
+                      <RotateCcw className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </div>
               </div>
 
               <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg">
-                <table className="w-full table-fixed text-[11px] border-collapse">
+                <table className="w-full min-w-[300px] table-fixed text-[12px] border-collapse">
                   <colgroup>
-                    <col className="w-[26%]" />
-                    <col className="w-[27%]" />
                     <col className="w-[24%]" />
-                    <col className="w-[23%]" />
+                    <col className="w-[28%]" />
+                    <col className="w-[24%]" />
+                    <col className="w-[24%]" />
                   </colgroup>
                   <thead>
-                    <tr className="agear-sheet-thead text-[10px] font-semibold">
-                      <th className="py-1.5 px-1 text-center border-r border-white/15">항목</th>
-                      <th className="py-1.5 px-1 text-center border-r border-white/15">검토</th>
-                      <th className="py-1.5 px-1 text-center border-r border-white/15">기존</th>
-                      <th className="py-1.5 px-1 text-center">차이</th>
+                    <tr className="agear-sheet-thead text-[11.5px] font-semibold">
+                      <th className="py-2 px-1 text-center border-r border-white/15">항목</th>
+                      <th className="py-2 px-1 text-center border-r border-white/15">검토</th>
+                      <th className="py-2 px-1 text-center border-r border-white/15">기존</th>
+                      <th className="py-2 px-1 text-center">차이</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -4970,14 +5091,14 @@ const GearDesignPanel: React.FC<{
                           }`}
                         >
                           <td
-                            className="h-[25px] px-1.5 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap overflow-hidden"
+                            className="h-[32px] px-1.5 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap overflow-hidden"
                             title={`${row.label} (${row.subLabel})`}
                           >
                             <span className="font-semibold text-slate-800 dark:text-slate-100 truncate block">
                               {row.label}
                             </span>
                           </td>
-                          <td className="h-[25px] p-0 border-r border-slate-200 dark:border-slate-800">
+                          <td className="h-[32px] p-0 border-r border-slate-200 dark:border-slate-800">
                             <ProcessReviewInputCell
                               value={row.reviewVal}
                               decimals={row.decimals}
@@ -4989,11 +5110,11 @@ const GearDesignPanel: React.FC<{
                               onReset={() => handleProcessReviewChange(row.key, row.baseVal)}
                             />
                           </td>
-                          <td className="h-[25px] px-1.5 border-r border-slate-200 dark:border-slate-800 text-right font-mono-num text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                          <td className="h-[32px] px-1.5 border-r border-slate-200 dark:border-slate-800 text-right font-mono-num text-slate-600 dark:text-slate-400 whitespace-nowrap">
                             {row.baseVal.toFixed(row.decimals)}
                           </td>
                           <td
-                            className={`h-[25px] px-1.5 text-right font-mono-num font-semibold whitespace-nowrap ${
+                            className={`h-[32px] px-1.5 text-right font-mono-num font-semibold whitespace-nowrap ${
                               !isChanged
                                 ? 'text-slate-400 dark:text-slate-500'
                                 : diff > 0
@@ -5011,7 +5132,7 @@ const GearDesignPanel: React.FC<{
               </div>
             </div>
 
-            <p className="mt-1.5 text-[10px] text-slate-400 dark:text-slate-500 leading-tight truncate">
+            <p className="mt-1.5 text-[11px] text-slate-400 dark:text-slate-500 leading-tight truncate">
               두께(4: OPD·s·e·Wk) · 치저경/치고(2) 독립연동 · ↑↓ 키로 빠른 행 이동
             </p>
           </div>
@@ -5023,7 +5144,11 @@ const GearDesignPanel: React.FC<{
 
       {/* Bottom Half: 4-Panel Viewport (shown in 'viewport' and 'all' — keeps first screen uncluttered) */}
       {designViewMode !== 'input' && (
-        <div data-export-block="gear-viewport-board">
+        <div
+          data-export-block="gear-viewport-board"
+          data-export-panel="gear-viewport"
+          data-export-panel-wide="true"
+        >
           <GearCanvas2D
             gearName={gear.gearName}
             gearType={gear.gearType}
@@ -5143,6 +5268,8 @@ const BasicNumInput: React.FC<{
   widthClass?: string;
   compact?: boolean;
   flush?: boolean;
+  locked?: boolean;
+  onLockedClick?: () => void;
   excelCell?: ExcelCellCoord;
   onChange: (val: number) => void;
 }> = ({
@@ -5155,6 +5282,8 @@ const BasicNumInput: React.FC<{
   widthClass = 'w-24',
   compact = false,
   flush = false,
+  locked = false,
+  onLockedClick,
   excelCell,
   onChange,
 }) => (
@@ -5165,6 +5294,8 @@ const BasicNumInput: React.FC<{
     max={max}
     integer={integer}
     decimals={decimals}
+    locked={locked}
+    onLockedClick={onLockedClick}
     excelCell={excelCell}
     onCommit={(v) => {
       if (typeof v === 'number' && Number.isFinite(v)) onChange(v);
@@ -5191,6 +5322,8 @@ const FineTuneInputCell: React.FC<{
   compact?: boolean;
   fullWidth?: boolean;
   flush?: boolean;
+  locked?: boolean;
+  onLockedClick?: () => void;
   excelCell?: ExcelCellCoord;
   onCommit: (val: number | undefined) => void;
   onGridPaste?: (clipboardText: string) => boolean;
@@ -5203,6 +5336,8 @@ const FineTuneInputCell: React.FC<{
   compact = false,
   fullWidth = false,
   flush = false,
+  locked = false,
+  onLockedClick,
   excelCell,
   onCommit,
   onGridPaste,
@@ -5215,13 +5350,13 @@ const FineTuneInputCell: React.FC<{
   const formattedVal =
     value !== undefined && Number.isFinite(value) ? formatFixedDecimals(value, decimals) : '';
 
-  const displayValue = focused ? draft : formattedVal;
+  const displayValue = focused && !locked ? draft : formattedVal;
 
-  const showPreview = focused && hasMathExpression(draft);
+  const showPreview = !locked && focused && hasMathExpression(draft);
   const previewVal = showPreview ? evaluateMathExpression(draft) : null;
 
   const commitDraft = () => {
-    if (!dirtyRef.current) return;
+    if (locked || !dirtyRef.current) return;
     dirtyRef.current = false;
 
     const trimmed = draft.trim();
@@ -5249,11 +5384,21 @@ const FineTuneInputCell: React.FC<{
       <input
         type="text"
         inputMode="decimal"
+        readOnly={locked}
+        aria-readonly={locked || undefined}
         {...excelCellAttrs(excelCell)}
         value={displayValue}
         placeholder={placeholder}
-        title="숫자(소수점 3자리) 또는 수식 직접 입력 가능 · ↑↓←→/Tab/Enter로 셀 이동"
+        title={
+          locked
+            ? '편집 잠금을 해제하면 수정할 수 있습니다.'
+            : '숫자(소수점 3자리) 또는 수식 직접 입력 가능 · ↑↓←→/Tab/Enter로 셀 이동'
+        }
+        onClick={() => {
+          if (locked) onLockedClick?.();
+        }}
         onFocus={(e) => {
+          if (locked) return;
           cancelledRef.current = false;
           dirtyRef.current = false;
           setDraft(formattedVal);
@@ -5261,6 +5406,10 @@ const FineTuneInputCell: React.FC<{
           e.currentTarget.select();
         }}
         onChange={(e) => {
+          if (locked) {
+            onLockedClick?.();
+            return;
+          }
           const nextText = e.target.value;
           if (
             nextText.length === draft.length + 1 &&
@@ -5272,6 +5421,11 @@ const FineTuneInputCell: React.FC<{
           setDraft(nextText);
         }}
         onPaste={(e) => {
+          if (locked) {
+            e.preventDefault();
+            onLockedClick?.();
+            return;
+          }
           if (!onGridPaste) return;
           const text = e.clipboardData.getData('text');
           if (onGridPaste(text)) {
@@ -5283,7 +5437,7 @@ const FineTuneInputCell: React.FC<{
         }}
         onBlur={() => {
           setFocused(false);
-          if (cancelledRef.current) {
+          if (locked || cancelledRef.current) {
             cancelledRef.current = false;
             dirtyRef.current = false;
             return;
@@ -5292,6 +5446,13 @@ const FineTuneInputCell: React.FC<{
         }}
         onKeyDown={(e) => {
           if (excelCell && handleExcelGridKeyDown(e)) {
+            return;
+          }
+          if (locked) {
+            if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Enter') {
+              e.preventDefault();
+              onLockedClick?.();
+            }
             return;
           }
           if (e.key === 'Enter') {
@@ -5309,6 +5470,8 @@ const FineTuneInputCell: React.FC<{
             ? `w-full h-full min-h-[32px] text-right pr-2 ${
                 value !== undefined ? 'pl-4' : 'pl-2'
               } py-1 text-[12.5px] leading-none font-mono-num rounded-none border-0 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500/80 dark:focus:ring-sky-400/80 focus:z-10 ${
+                locked ? 'cursor-pointer ' : ''
+              }${
                 value !== undefined
                   ? 'bg-sky-50/85 dark:bg-sky-950/40 text-[#1E3A5F] dark:text-sky-200 font-semibold'
                   : 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-blue-50/35 dark:focus:bg-sky-950/30'
@@ -5318,6 +5481,8 @@ const FineTuneInputCell: React.FC<{
               } pr-2 ${
                 value !== undefined ? 'pl-4' : 'pl-2'
               } font-mono-num rounded border focus:outline-none ${
+                locked ? 'cursor-pointer ' : ''
+              }${
                 value !== undefined
                   ? 'bg-sky-50/75 dark:bg-sky-950/35 border-[#1E3A5F]/40 dark:border-sky-600 text-[#1E3A5F] dark:text-sky-200 font-semibold'
                   : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400'
@@ -5325,11 +5490,11 @@ const FineTuneInputCell: React.FC<{
         }
       />
       {showPreview && previewVal !== null && (
-        <span className="pointer-events-none absolute -top-5 right-0 z-30 px-1.5 py-0.5 rounded bg-slate-900 dark:bg-sky-600 text-white text-[9.5px] font-mono-num font-semibold shadow-md whitespace-nowrap">
+        <span className="pointer-events-none absolute -top-5 right-0 z-30 px-1.5 py-0.5 rounded bg-slate-900 dark:bg-sky-600 text-white text-[11px] font-mono-num font-semibold shadow-md whitespace-nowrap">
           = {formatFixedDecimals(previewVal, decimals)}
         </span>
       )}
-      {value !== undefined && (
+      {value !== undefined && !locked && (
         <button
           type="button"
           tabIndex={-1}
@@ -5351,6 +5516,8 @@ const FineTuneToleranceCell: React.FC<{
   widthClass?: string;
   compact?: boolean;
   flush?: boolean;
+  locked?: boolean;
+  onLockedClick?: () => void;
   excelCell?: ExcelCellCoord;
   onCommit: (val: string | undefined) => void;
   onGridPaste?: (clipboardText: string) => boolean;
@@ -5360,6 +5527,8 @@ const FineTuneToleranceCell: React.FC<{
   widthClass = 'w-[58px]',
   compact = false,
   flush = false,
+  locked = false,
+  onLockedClick,
   excelCell,
   onCommit,
   onGridPaste,
@@ -5368,11 +5537,12 @@ const FineTuneToleranceCell: React.FC<{
   const [draft, setDraft] = useState('');
   const cancelledRef = React.useRef(false);
 
-  const displayValue = focused ? draft : value || '';
-  const showPreview = focused && hasMathExpression(draft);
+  const displayValue = focused && !locked ? draft : value || '';
+  const showPreview = !locked && focused && hasMathExpression(draft);
   const previewStr = showPreview ? evaluateToleranceExpression(draft) : '';
 
   const commitDraft = () => {
+    if (locked) return;
     const trimmed = draft.trim();
     if (trimmed === '') {
       if (value) {
@@ -5396,18 +5566,39 @@ const FineTuneToleranceCell: React.FC<{
         type="text"
         inputMode="decimal"
         maxLength={32}
+        readOnly={locked}
+        aria-readonly={locked || undefined}
         {...excelCellAttrs(excelCell)}
         value={displayValue}
         placeholder={placeholder}
-        title="공차 또는 수식 입력 (예: -0.02/2, +0.015*2) · ↑↓←→/Tab/Enter로 셀 이동"
+        title={
+          locked
+            ? '편집 잠금을 해제하면 수정할 수 있습니다.'
+            : '공차 또는 수식 입력 (예: -0.02/2, +0.015*2) · ↑↓←→/Tab/Enter로 셀 이동'
+        }
+        onClick={() => {
+          if (locked) onLockedClick?.();
+        }}
         onFocus={(e) => {
+          if (locked) return;
           cancelledRef.current = false;
           setDraft(value || '');
           setFocused(true);
           e.currentTarget.select();
         }}
-        onChange={(e) => setDraft(e.target.value)}
+        onChange={(e) => {
+          if (locked) {
+            onLockedClick?.();
+            return;
+          }
+          setDraft(e.target.value);
+        }}
         onPaste={(e) => {
+          if (locked) {
+            e.preventDefault();
+            onLockedClick?.();
+            return;
+          }
           if (!onGridPaste) return;
           const text = e.clipboardData.getData('text');
           if (onGridPaste(text)) {
@@ -5418,7 +5609,7 @@ const FineTuneToleranceCell: React.FC<{
         }}
         onBlur={() => {
           setFocused(false);
-          if (cancelledRef.current) {
+          if (locked || cancelledRef.current) {
             cancelledRef.current = false;
             return;
           }
@@ -5426,6 +5617,13 @@ const FineTuneToleranceCell: React.FC<{
         }}
         onKeyDown={(e) => {
           if (excelCell && handleExcelGridKeyDown(e)) {
+            return;
+          }
+          if (locked) {
+            if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Enter') {
+              e.preventDefault();
+              onLockedClick?.();
+            }
             return;
           }
           if (e.key === 'Enter') {
@@ -5442,6 +5640,8 @@ const FineTuneToleranceCell: React.FC<{
             ? `w-full h-full min-h-[32px] text-right pr-1.5 ${
                 value ? 'pl-3.5' : 'pl-1.5'
               } py-1 text-[12px] leading-none font-mono rounded-none border-0 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500/80 dark:focus:ring-sky-400/80 focus:z-10 ${
+                locked ? 'cursor-pointer ' : ''
+              }${
                 value
                   ? 'bg-emerald-50/80 dark:bg-emerald-950/35 text-emerald-700 dark:text-emerald-300 font-semibold'
                   : 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400/80 focus:bg-blue-50/35 dark:focus:bg-sky-950/30'
@@ -5451,6 +5651,8 @@ const FineTuneToleranceCell: React.FC<{
               } pr-1.5 ${
                 value ? 'pl-3.5' : 'pl-1.5'
               } font-mono rounded border focus:outline-none ${
+                locked ? 'cursor-pointer ' : ''
+              }${
                 value
                   ? 'bg-emerald-50/75 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 font-semibold'
                   : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400'
@@ -5458,11 +5660,11 @@ const FineTuneToleranceCell: React.FC<{
         }
       />
       {showPreview && previewStr && previewStr !== draft.trim() && (
-        <span className="pointer-events-none absolute -top-5 right-0 z-30 px-1.5 py-0.5 rounded bg-slate-900 dark:bg-emerald-600 text-white text-[9.5px] font-mono-num font-semibold shadow-md whitespace-nowrap">
+        <span className="pointer-events-none absolute -top-5 right-0 z-30 px-1.5 py-0.5 rounded bg-slate-900 dark:bg-emerald-600 text-white text-[11px] font-mono-num font-semibold shadow-md whitespace-nowrap">
           = {previewStr}
         </span>
       )}
-      {value && (
+      {value && !locked && (
         <button
           type="button"
           tabIndex={-1}
@@ -5555,14 +5757,14 @@ const ProcessReviewInputCell: React.FC<{
         }}
         className={
           flush
-            ? `w-full h-full min-h-[24px] text-right px-1.5 py-0 text-[11px] leading-none font-mono-num rounded-none border-0 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500/80 dark:focus:ring-sky-400/80 focus:z-10 ${
+            ? `w-full h-full min-h-[32px] text-right px-2 py-1 text-[12.5px] leading-none font-mono-num rounded-none border-0 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500/80 dark:focus:ring-sky-400/80 focus:z-10 ${
                 isDriver
                   ? 'bg-sky-50 dark:bg-sky-950/40 text-[#1E3A5F] dark:text-sky-200 font-bold'
                   : isModified
                   ? 'bg-amber-50/90 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 font-semibold'
                   : 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:bg-blue-50/35 dark:focus:bg-sky-950/30'
               }`
-            : `w-[68px] h-[22px] text-right px-1.5 py-0 text-[11px] leading-none font-mono-num rounded border focus:outline-none ${
+            : `w-[76px] h-8 text-right px-2 py-1 text-[12px] leading-none font-mono-num rounded border focus:outline-none ${
                 isDriver
                   ? 'bg-sky-50 dark:bg-sky-950/40 border-[#1E3A5F]/50 dark:border-sky-600 text-[#1E3A5F] dark:text-sky-200 font-bold'
                   : isModified
@@ -5572,7 +5774,7 @@ const ProcessReviewInputCell: React.FC<{
         }
       />
       {showPreview && previewVal !== null && previewVal > 0 && (
-        <span className="pointer-events-none absolute -top-5 right-0 z-30 px-1.5 py-0.5 rounded bg-slate-900 dark:bg-sky-600 text-white text-[9.5px] font-mono-num font-semibold shadow-md whitespace-nowrap">
+        <span className="pointer-events-none absolute -top-5 right-0 z-30 px-1.5 py-0.5 rounded bg-slate-900 dark:bg-sky-600 text-white text-[11px] font-mono-num font-semibold shadow-md whitespace-nowrap">
           = {cleanFloat(previewVal).toFixed(decimals)}
         </span>
       )}
@@ -5588,6 +5790,8 @@ const NumField: React.FC<{
   max?: number;
   integer?: boolean;
   decimals?: number;
+  locked?: boolean;
+  onLockedClick?: () => void;
   excelCell?: ExcelCellCoord;
   onChange: (val: number) => void;
 }> = ({
@@ -5598,11 +5802,13 @@ const NumField: React.FC<{
   max,
   integer = false,
   decimals = 3,
+  locked = false,
+  onLockedClick,
   excelCell,
   onChange,
 }) => (
   <div>
-    <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1 truncate">
+    <label className="block text-[12px] font-medium text-slate-600 dark:text-slate-400 mb-1 truncate">
       {label}
     </label>
     <CalcNumberInput
@@ -5612,6 +5818,8 @@ const NumField: React.FC<{
       max={max}
       integer={integer}
       decimals={decimals}
+      locked={locked}
+      onLockedClick={onLockedClick}
       excelCell={excelCell}
       onCommit={(v) => {
         if (typeof v === 'number' && Number.isFinite(v)) onChange(v);

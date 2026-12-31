@@ -60,6 +60,11 @@ import {
   isExportSetTab,
   normalizePrimarySetTab,
 } from '../config/navigation';
+import {
+  ExportPageFit,
+  getExportEnvironmentSettings,
+  saveExportEnvironmentSettings,
+} from '../utils/screenExport';
 
 interface PlatformShellProps {
   activeMenu: MainMenuKey;
@@ -222,11 +227,37 @@ export const PlatformShell: React.FC<PlatformShellProps> = ({
   const [excludedGroupOpen, setExcludedGroupOpen] = useState<boolean>(false);
 
   const [exportOpen, setExportOpen] = useState(false);
+  const [pdfPageFit, setPdfPageFit] = useState<ExportPageFit>(() =>
+    getExportEnvironmentSettings().pageFit
+  );
+  const [isWideSearch, setIsWideSearch] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
   const [searchFocused, setSearchFocused] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [justSavedHtml, setJustSavedHtml] = useState(false);
   const [savingNow, setSavingNow] = useState(false);
   const [justSavedNow, setJustSavedNow] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setIsWideSearch(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  useEffect(() => {
+    if (exportOpen) {
+      setPdfPageFit(getExportEnvironmentSettings().pageFit);
+    }
+  }, [exportOpen]);
+
+  const handleQuickPdfPageFit = (nextFit: ExportPageFit) => {
+    saveExportEnvironmentSettings({ pageFit: nextFit });
+    setPdfPageFit(nextFit);
+  };
 
   const exportRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
@@ -1004,7 +1035,16 @@ export const PlatformShell: React.FC<PlatformShellProps> = ({
                 type="button"
                 onClick={() => handleSelectGroup(group.key)}
                 aria-current={active ? 'page' : undefined}
-                title={group.label}
+                title={
+                  group.key === 'WORK'
+                    ? `${group.label} (등록 기어 ${activeGears.length}건)`
+                    : group.label
+                }
+                aria-label={
+                  group.key === 'WORK'
+                    ? `${group.label} (등록 기어 ${activeGears.length}건)`
+                    : group.label
+                }
                 className={`relative w-full py-2.5 rounded-xl flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
                   active
                     ? 'bg-white/16 text-white shadow-xs'
@@ -1012,14 +1052,9 @@ export const PlatformShell: React.FC<PlatformShellProps> = ({
                 }`}
               >
                 <Icon className="w-[18px] h-[18px]" />
-                <span className="text-[10.5px] font-semibold tracking-tight leading-none whitespace-nowrap">
+                <span className="text-[11px] font-semibold tracking-tight leading-none whitespace-nowrap">
                   {group.shortLabel}
                 </span>
-                {group.key === 'WORK' && activeGears.length > 0 && (
-                  <span className="absolute top-1 right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#2B59C3] text-white font-mono-num text-[9.5px] font-bold flex items-center justify-center leading-none">
-                    {activeGears.length > 99 ? '99+' : activeGears.length}
-                  </span>
-                )}
               </button>
             );
           })}
@@ -1136,7 +1171,10 @@ export const PlatformShell: React.FC<PlatformShellProps> = ({
                   onSearchChange(e.target.value);
                   setSearchFocused(true);
                 }}
-                placeholder="부품명, 품번, 규격, 슬라이드 마스터 검색..."
+                placeholder={
+                  isWideSearch ? '부품명, 품번, 규격, 슬라이드 검색…' : '검색…'
+                }
+                aria-label="부품명, 품번, 규격, 슬라이드 마스터 검색"
                 className="w-full h-8 pl-8.5 pr-7 text-[12.5px] bg-[#F3F6FA] dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-[#1E3A5F] dark:focus:border-sky-400 focus:ring-2 focus:ring-[#1E3A5F]/15"
               />
               {searchQuery && (
@@ -1297,11 +1335,40 @@ export const PlatformShell: React.FC<PlatformShellProps> = ({
                         setExportOpen(false);
                         onExport('PDF');
                       }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                      className="w-full flex items-center justify-between gap-2 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                     >
-                      <FileText className="w-4 h-4 text-rose-600" />
-                      <span>PDF (.pdf)</span>
+                      <span className="inline-flex items-center gap-2.5">
+                        <FileText className="w-4 h-4 text-rose-600" />
+                        <span>PDF (.pdf)</span>
+                      </span>
+                      <span className="text-[11px] font-normal text-slate-400">
+                        {pdfPageFit === 'single' ? '1장 요약' : '여러 장'}
+                      </span>
                     </button>
+                    <div className="px-3 pb-1.5 flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleQuickPdfPageFit('auto')}
+                        className={`flex-1 py-1 px-1.5 text-[11px] font-semibold rounded border transition-colors cursor-pointer ${
+                          pdfPageFit !== 'single'
+                            ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100'
+                            : 'bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-400'
+                        }`}
+                      >
+                        크게 여러 장
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleQuickPdfPageFit('single')}
+                        className={`flex-1 py-1 px-1.5 text-[11px] font-semibold rounded border transition-colors cursor-pointer ${
+                          pdfPageFit === 'single'
+                            ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100'
+                            : 'bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-400'
+                        }`}
+                      >
+                        1페이지 맞춤
+                      </button>
+                    </div>
                     <button
                       type="button"
                       onClick={() => {

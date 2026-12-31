@@ -30,6 +30,9 @@ interface CalcNumberInputProps {
   className?: string;
   title?: string;
   disabled?: boolean;
+  /** When true, input acts as read-only and notifies caller on click/edit attempt instead of popping password modal */
+  locked?: boolean;
+  onLockedClick?: () => void;
   /** Optional Excel-style keyboard navigation coordinate (↑/↓/←/→/Enter) */
   excelCell?: ExcelCellCoord;
 }
@@ -53,6 +56,8 @@ export const CalcNumberInput: React.FC<CalcNumberInputProps> = ({
   className = '',
   title,
   disabled = false,
+  locked = false,
+  onLockedClick,
   excelCell,
 }) => {
   const [focused, setFocused] = useState(false);
@@ -112,7 +117,7 @@ export const CalcNumberInput: React.FC<CalcNumberInputProps> = ({
   };
 
   const commitDraft = () => {
-    if (!dirtyRef.current) return;
+    if (locked || !dirtyRef.current) return;
     dirtyRef.current = false;
 
     const trimmed = draft.trim();
@@ -153,7 +158,7 @@ export const CalcNumberInput: React.FC<CalcNumberInputProps> = ({
     }
   };
 
-  const showPreview = focused && hasMathExpression(draft);
+  const showPreview = !locked && focused && hasMathExpression(draft);
   const previewVal = showPreview ? evaluateMathExpression(draft) : null;
 
   return (
@@ -162,18 +167,28 @@ export const CalcNumberInput: React.FC<CalcNumberInputProps> = ({
         type="text"
         inputMode="decimal"
         disabled={disabled}
+        readOnly={locked}
+        aria-readonly={locked || undefined}
         aria-invalid={warningMsg ? true : undefined}
         {...excelCellAttrs(excelCell)}
-        value={focused ? draft : externalStr}
+        value={focused && !locked ? draft : externalStr}
         placeholder={placeholder}
         title={
-          warningMsg ||
-          title ||
-          (integer
-            ? '정수 또는 수식 직접 입력 (예: 20+4)'
-            : `숫자(소수점 ${decimals}자리) 또는 수식 직접 입력 (예: 25.4/16, 42+0.05)`)
+          locked
+            ? '편집 잠금을 해제하면 수정할 수 있습니다.'
+            : warningMsg ||
+              title ||
+              (integer
+                ? '정수 또는 수식 직접 입력 (예: 20+4)'
+                : `숫자(소수점 ${decimals}자리) 또는 수식 직접 입력 (예: 25.4/16, 42+0.05)`)
         }
+        onClick={() => {
+          if (locked) {
+            onLockedClick?.();
+          }
+        }}
         onFocus={(e) => {
+          if (locked) return;
           cancelledRef.current = false;
           dirtyRef.current = false;
           setDraft(externalStr);
@@ -181,6 +196,10 @@ export const CalcNumberInput: React.FC<CalcNumberInputProps> = ({
           e.currentTarget.select();
         }}
         onChange={(e) => {
+          if (locked) {
+            onLockedClick?.();
+            return;
+          }
           const nextText = e.target.value;
           if (
             !integer &&
@@ -220,7 +239,7 @@ export const CalcNumberInput: React.FC<CalcNumberInputProps> = ({
         }}
         onBlur={() => {
           setFocused(false);
-          if (cancelledRef.current) {
+          if (locked || cancelledRef.current) {
             cancelledRef.current = false;
             dirtyRef.current = false;
             return;
@@ -229,6 +248,18 @@ export const CalcNumberInput: React.FC<CalcNumberInputProps> = ({
         }}
         onKeyDown={(e) => {
           if (excelCell && handleExcelGridKeyDown(e)) {
+            return;
+          }
+          if (locked) {
+            if (
+              e.key.length === 1 ||
+              e.key === 'Backspace' ||
+              e.key === 'Delete' ||
+              e.key === 'Enter'
+            ) {
+              e.preventDefault();
+              onLockedClick?.();
+            }
             return;
           }
           if (e.key === 'Enter') {
@@ -263,11 +294,13 @@ export const CalcNumberInput: React.FC<CalcNumberInputProps> = ({
           }
         }}
         className={`${className}${
+          locked ? ' cursor-pointer' : ''
+        }${
           warningMsg ? ' ring-2 ring-inset ring-rose-500 bg-rose-50/70 dark:bg-rose-950/40' : ''
         }`}
       />
       {showPreview && previewVal !== null && (
-        <span className="pointer-events-none absolute -top-6 right-0 z-30 px-1.5 py-0.5 rounded bg-slate-900 dark:bg-blue-600 text-white text-[10.5px] font-mono-num font-semibold shadow-md whitespace-nowrap">
+        <span className="pointer-events-none absolute -top-6 right-0 z-30 px-1.5 py-0.5 rounded bg-slate-900 dark:bg-blue-600 text-white text-[11px] font-mono-num font-semibold shadow-md whitespace-nowrap">
           = {formatNum(roundValue(previewVal))}
         </span>
       )}

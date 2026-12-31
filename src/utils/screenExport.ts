@@ -340,19 +340,28 @@ async function composeFormattedPageCanvas(params: {
       }
     }
 
+    const dateFontPx = Math.max(16, Math.round(headerH * 0.26));
+    ctx.font = `600 ${dateFontPx}px "JetBrains Mono", "Noto Sans KR", monospace`;
+    ctx.fillStyle = isDarkBg ? '#94a3b8' : '#475569';
+    ctx.textAlign = 'right';
+    const rightHeaderText = `${getReadableDate()}  ·  ${pageIndex + 1} / ${totalPages}`;
+    const rightHeaderW = ctx.measureText(rightHeaderText).width;
+    ctx.fillText(rightHeaderText, pageW - marginX, Math.round(headerH / 2) + 2);
+    ctx.textAlign = 'left';
+
     const titleFontPx = Math.max(20, Math.round(headerH * 0.34));
     ctx.font = `700 ${titleFontPx}px "Plus Jakarta Sans", "Noto Sans KR", sans-serif`;
     ctx.fillStyle = isDarkBg ? '#f8fafc' : '#0f172a';
     ctx.textBaseline = 'middle';
-    const fullHeaderText = subtitle ? `A.GEAR  |  ${title}  —  ${subtitle}` : `A.GEAR  |  ${title}`;
+    const maxTitleW = Math.max(200, pageW - textStartX - marginX - rightHeaderW - 28);
+    let fullHeaderText = subtitle ? `A.GEAR  |  ${title}  —  ${subtitle}` : `A.GEAR  |  ${title}`;
+    if (ctx.measureText(fullHeaderText).width > maxTitleW) {
+      while (fullHeaderText.length > 8 && ctx.measureText(`${fullHeaderText}…`).width > maxTitleW) {
+        fullHeaderText = fullHeaderText.slice(0, -1);
+      }
+      fullHeaderText = `${fullHeaderText}…`;
+    }
     ctx.fillText(fullHeaderText, textStartX, Math.round(headerH / 2) + 2);
-
-    const dateFontPx = Math.max(16, Math.round(headerH * 0.26));
-    ctx.font = `500 ${dateFontPx}px "JetBrains Mono", "Noto Sans KR", monospace`;
-    ctx.fillStyle = isDarkBg ? '#94a3b8' : '#64748b';
-    ctx.textAlign = 'right';
-    ctx.fillText(getReadableDate(), pageW - marginX, Math.round(headerH / 2) + 2);
-    ctx.textAlign = 'left';
 
     // Footer divider & page number
     ctx.fillStyle = isDarkBg ? '#1e293b' : '#e2e8f0';
@@ -362,7 +371,7 @@ async function composeFormattedPageCanvas(params: {
     ctx.font = `500 ${footFontPx}px "Plus Jakarta Sans", "Noto Sans KR", sans-serif`;
     ctx.fillStyle = isDarkBg ? '#94a3b8' : '#64748b';
     ctx.textBaseline = 'middle';
-    ctx.fillText('A.GEAR Engineering Report (화면 동일 포맷)', marginX, pageH - Math.round(footerH / 2));
+    ctx.fillText('A.GEAR Engineering Report', marginX, pageH - Math.round(footerH / 2));
 
     ctx.textAlign = 'right';
     ctx.font = `600 ${footFontPx}px "JetBrains Mono", monospace`;
@@ -416,39 +425,105 @@ export interface ScreenExportOptions {
   fileNamePrefix?: string;
 }
 
+interface BreakAnalysis {
+  sectionBreaks: number[];
+  rowBreaks: number[];
+  atomicSpans: Array<{ top: number; bottom: number }>;
+}
+
 function collectBlockBreakCandidates(
   target: HTMLElement,
   sourceCanvasHeight: number
-): number[] {
+): BreakAnalysis {
   const targetRect = target.getBoundingClientRect();
   const domHeight = Math.max(1, target.scrollHeight || targetRect.height);
   const ratio = sourceCanvasHeight / domHeight;
-  const rawPoints = new Set<number>();
+  const sectionSet = new Set<number>();
+  const rowSet = new Set<number>();
+  const atomicSpans: Array<{ top: number; bottom: number }> = [];
 
-  const nodes = target.querySelectorAll<HTMLElement>(
-    '[data-export-block], section, table, tr, .rounded-2xl, .rounded-xl'
+  const sectionNodes = target.querySelectorAll<HTMLElement>(
+    '[data-export-panel], [data-export-block], section, table, .rounded-2xl, .rounded-xl'
   );
-  nodes.forEach((el) => {
+  sectionNodes.forEach((el) => {
     const rect = el.getBoundingClientRect();
-    if (rect.height < 16) return;
+    if (rect.height < 24) return;
     const topPx = Math.round((rect.top - targetRect.top) * ratio);
     const botPx = Math.round((rect.bottom - targetRect.top) * ratio);
-    if (topPx > 24 && topPx < sourceCanvasHeight - 24) rawPoints.add(topPx);
-    if (botPx > 24 && botPx < sourceCanvasHeight - 24) rawPoints.add(botPx);
+    if (topPx > 24 && topPx < sourceCanvasHeight - 24) sectionSet.add(topPx);
+    if (botPx > 24 && botPx < sourceCanvasHeight - 24) sectionSet.add(botPx);
   });
 
-  return Array.from(rawPoints).sort((a, b) => a - b);
+  const rowNodes = target.querySelectorAll<HTMLElement>(
+    'tr, [data-export-row], .divide-y > div, .excel-nav-row, thead, h2, h3'
+  );
+  rowNodes.forEach((el) => {
+    const rect = el.getBoundingClientRect();
+    if (rect.height < 14 || rect.height > 180) return;
+    const topPx = Math.round((rect.top - targetRect.top) * ratio);
+    const botPx = Math.round((rect.bottom - targetRect.top) * ratio);
+    if (topPx > 16 && topPx < sourceCanvasHeight - 16) rowSet.add(topPx);
+    if (botPx > 16 && botPx < sourceCanvasHeight - 16) rowSet.add(botPx);
+    if (botPx > topPx && topPx >= 0 && botPx <= sourceCanvasHeight) {
+      atomicSpans.push({ top: topPx, bottom: botPx });
+    }
+  });
+
+  return {
+    sectionBreaks: Array.from(sectionSet).sort((a, b) => a - b),
+    rowBreaks: Array.from(new Set([...rowSet, ...sectionSet])).sort((a, b) => a - b),
+    atomicSpans,
+  };
+}
+
+function findLowestBreakInRange(breaks: number[], minY: number, maxY: number): number | null {
+  for (let i = breaks.length - 1; i >= 0; i -= 1) {
+    const y = breaks[i];
+    if (y <= maxY && y >= minY) return y;
+  }
+  return null;
+}
+
+function findNearestBreak(breaks: number[], targetY: number, minY: number, maxY: number): number | null {
+  let best: number | null = null;
+  let bestDist = Infinity;
+  for (let i = 0; i < breaks.length; i += 1) {
+    const y = breaks[i];
+    if (y < minY || y > maxY) continue;
+    const d = Math.abs(y - targetY);
+    if (d < bestDist) {
+      bestDist = d;
+      best = y;
+    }
+  }
+  return best;
+}
+
+function avoidAtomicCut(
+  y: number,
+  cursor: number,
+  atomicSpans: Array<{ top: number; bottom: number }>
+): number {
+  let safeY = y;
+  for (let i = 0; i < atomicSpans.length; i += 1) {
+    const span = atomicSpans[i];
+    // If the cut lands strictly inside an atomic row, step up to its top boundary
+    if (span.top < safeY - 4 && span.bottom > safeY + 4 && span.top > cursor + 40) {
+      safeY = span.top;
+    }
+  }
+  return safeY;
 }
 
 function computeSmartPageSlices(
   sourceHeight: number,
   maxSliceH: number,
   pageFit: ExportPageFit,
-  breakCandidates: number[]
+  analysis: BreakAnalysis
 ): Array<{ y: number; h: number }> {
-  // Preserve print legibility (~9pt+ equivalent): only fit onto 1 page when auto height fits within 1.15x
+  // Single-page mode OR auto mode when content fits cleanly without shrinking text (<1.06x)
   const useSinglePage =
-    pageFit === 'single' || (pageFit === 'auto' && sourceHeight <= maxSliceH * 1.15);
+    pageFit === 'single' || (pageFit === 'auto' && sourceHeight <= maxSliceH * 1.06);
 
   if (useSinglePage) {
     return [{ y: 0, h: sourceHeight }];
@@ -465,17 +540,48 @@ function computeSmartPageSlices(
       break;
     }
 
-    const idealEnd = cursor + maxSliceH;
-    const minBreakY = cursor + Math.floor(maxSliceH * 0.56);
-
-    // Find the lowest DOM block/row boundary that fits within [minBreakY, idealEnd]
-    let snappedEnd = idealEnd;
-    for (let i = breakCandidates.length - 1; i >= 0; i -= 1) {
-      const y = breakCandidates[i];
-      if (y <= idealEnd && y >= minBreakY) {
-        snappedEnd = y;
-        break;
+    // If remaining fits neatly onto 2 balanced pages (e.g. 1.15x..1.72x of a page),
+    // split near the midpoint at a clean section/row boundary so neither page has a large empty gap.
+    if (remaining <= maxSliceH * 1.72) {
+      const idealMid = cursor + Math.round(remaining * 0.54);
+      const minMid = cursor + Math.floor(maxSliceH * 0.58);
+      const maxMid = Math.min(cursor + maxSliceH, sourceHeight - Math.floor(maxSliceH * 0.36));
+      const balancedBreak =
+        findNearestBreak(analysis.sectionBreaks, idealMid, minMid, maxMid) ??
+        findNearestBreak(analysis.rowBreaks, idealMid, minMid, maxMid);
+      if (balancedBreak !== null) {
+        const safeMid = avoidAtomicCut(balancedBreak, cursor, analysis.atomicSpans);
+        const h1 = Math.max(1, safeMid - cursor);
+        if (sourceHeight - (cursor + h1) <= maxSliceH * 1.08) {
+          slices.push({ y: cursor, h: h1 });
+          slices.push({ y: cursor + h1, h: sourceHeight - (cursor + h1) });
+          break;
+        }
       }
+    }
+
+    const idealEnd = cursor + maxSliceH;
+    // Prefer whole-section break ONLY if page is at least 78% full (prevents 35% blank gaps!)
+    const sectionSnapped = findLowestBreakInRange(
+      analysis.sectionBreaks,
+      cursor + Math.floor(maxSliceH * 0.78),
+      idealEnd
+    );
+    // Otherwise break cleanly between table/grid rows at 70%..100% fill
+    const rowSnapped =
+      sectionSnapped ??
+      findLowestBreakInRange(
+        analysis.rowBreaks,
+        cursor + Math.floor(maxSliceH * 0.7),
+        idealEnd
+      );
+
+    let snappedEnd = rowSnapped ?? idealEnd;
+    snappedEnd = avoidAtomicCut(snappedEnd, cursor, analysis.atomicSpans);
+
+    // Safety guard against zero progress
+    if (snappedEnd <= cursor + 40) {
+      snappedEnd = Math.min(sourceHeight, idealEnd);
     }
 
     const h = Math.max(1, snappedEnd - cursor);
@@ -487,22 +593,184 @@ function computeSmartPageSlices(
 }
 
 /**
- * Exports the current screen (or target DOM node) directly to PDF (.pdf)
- * with DOM block-aware page breaks so panels and tables are not sliced mid-row.
+ * Composes 1 or 2 captured panel canvases side-by-side onto a single unified canvas
+ * so multi-column desktop workspaces export at print-readable >=8.5-10pt scale.
+ */
+function combineSideBySideCanvases(
+  canvases: HTMLCanvasElement[],
+  bgColor: string,
+  gapPx: number
+): HTMLCanvasElement {
+  if (canvases.length === 1) return canvases[0];
+  const totalW = canvases.reduce((sum, c) => sum + c.width, 0) + gapPx * (canvases.length - 1);
+  const maxH = canvases.reduce((m, c) => Math.max(m, c.height), 1);
+  const combined = document.createElement('canvas');
+  combined.width = totalW;
+  combined.height = maxH;
+  const ctx = combined.getContext('2d')!;
+  ctx.fillStyle = bgColor;
+  ctx.fillRect(0, 0, totalW, maxH);
+  let x = 0;
+  for (const c of canvases) {
+    ctx.drawImage(c, x, 0);
+    x += c.width + gapPx;
+  }
+  return combined;
+}
+
+/**
+ * Exports the current screen (or target DOM node) directly to PDF (.pdf).
+ * - On wide desktop viewports with `[data-export-panel]` sections (e.g. 1440px Gear Design),
+ *   auto/multi mode paginates by panel groups so printed body text stays >= 8.5-10pt.
+ * - On narrower/single-column viewports (e.g. 768px), uses balanced row/section-aware slicing
+ *   so tables don't split mid-row and pages avoid oversized bottom gaps.
  */
 export async function exportScreenToPdf(opts: ScreenExportOptions): Promise<void> {
   const env = getExportEnvironmentSettings();
   const target = findExportTargetElement(opts.targetElement);
+  const bgColor = resolveScreenBackgroundColor(env);
+  const targetRect = target.getBoundingClientRect();
+  const domWidth = Math.max(1, targetRect.width || target.scrollWidth);
+
+  // Detect modular panels (e.g. Gear Design 4 panels + viewport) for readable multi-page PDF at wide viewports
+  const visiblePanels = Array.from(
+    target.querySelectorAll<HTMLElement>('[data-export-panel]')
+  ).filter((el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 80 && r.height > 80;
+  });
+
+  const usePanelPagination =
+    env.pageFit !== 'single' && visiblePanels.length >= 2 && domWidth >= 900;
+
+  if (usePanelPagination) {
+    const orientation: 'landscape' | 'portrait' =
+      env.orientation === 'auto' ? 'landscape' : env.orientation;
+    const pageW = orientation === 'landscape' ? 2338 : 1654;
+    const pageH = orientation === 'landscape' ? 1654 : 2338;
+    const marginX = Math.round(pageW * 0.022);
+    const headerH = env.includeHeader ? Math.round(pageH * 0.056) : Math.round(pageH * 0.02);
+    const footerH = env.includeHeader ? Math.round(pageH * 0.032) : Math.round(pageH * 0.02);
+    const padY = Math.round(pageH * 0.012);
+    const availW = pageW - marginX * 2;
+    const availH = pageH - headerH - footerH - padY * 2;
+
+    // Printable width in pt: landscape ~805pt, portrait ~569pt.
+    // Keep combined CSS width <= maxCombinedCssW so 12px CSS text stays >= ~8.5-9.5pt.
+    const maxCombinedCssW = orientation === 'landscape' ? 1120 : 760;
+
+    const capturedPanels: Array<{
+      canvas: HTMLCanvasElement;
+      cssW: number;
+      wide: boolean;
+    }> = [];
+    for (const panelEl of visiblePanels) {
+      const rect = panelEl.getBoundingClientRect();
+      const canvas = await captureElementToCanvas(panelEl, env);
+      capturedPanels.push({
+        canvas,
+        cssW: rect.width,
+        wide: panelEl.dataset.exportPanelWide === 'true',
+      });
+    }
+
+    // Group panels into pages (2 side-by-side when combined CSS width keeps >= 8.5-9pt print scale)
+    const pageCanvases: HTMLCanvasElement[] = [];
+    let idx = 0;
+    while (idx < capturedPanels.length) {
+      const current = capturedPanels[idx];
+      const next = capturedPanels[idx + 1];
+      const canPair =
+        orientation === 'landscape' &&
+        next !== undefined &&
+        !current.wide &&
+        !next.wide &&
+        current.cssW + next.cssW <= maxCombinedCssW;
+
+      if (canPair) {
+        const gapPx = Math.round(20 * env.scale);
+        pageCanvases.push(combineSideBySideCanvases([current.canvas, next.canvas], bgColor, gapPx));
+        idx += 2;
+      } else {
+        pageCanvases.push(current.canvas);
+        idx += 1;
+      }
+    }
+
+    // Split any individual tall panel canvas if it exceeds 1.12x printable height
+    const finalPages: Array<{ canvas: HTMLCanvasElement; y: number; h: number; single: boolean }> = [];
+    for (const pCanvas of pageCanvases) {
+      const sliceSrcH = Math.max(1, Math.floor((availH / availW) * pCanvas.width));
+      if (pCanvas.height <= sliceSrcH * 1.12) {
+        finalPages.push({ canvas: pCanvas, y: 0, h: pCanvas.height, single: true });
+      } else {
+        let cursor = 0;
+        while (cursor < pCanvas.height) {
+          const rem = pCanvas.height - cursor;
+          if (rem <= sliceSrcH * 1.14) {
+            finalPages.push({ canvas: pCanvas, y: cursor, h: rem, single: false });
+            break;
+          }
+          finalPages.push({ canvas: pCanvas, y: cursor, h: sliceSrcH, single: false });
+          cursor += sliceSrcH;
+        }
+      }
+    }
+
+    const pdf = new jsPDF({
+      orientation,
+      unit: 'mm',
+      format: 'a4',
+      compress: true,
+    });
+    const pdfW = orientation === 'landscape' ? 297 : 210;
+    const pdfH = orientation === 'landscape' ? 210 : 297;
+
+    for (let i = 0; i < finalPages.length; i += 1) {
+      if (i > 0) pdf.addPage('a4', orientation);
+      const item = finalPages[i];
+      const pageCanvas = await composeFormattedPageCanvas({
+        sourceCanvas: item.canvas,
+        srcY: item.y,
+        srcH: item.h,
+        pageW,
+        pageH,
+        bgColor,
+        accentColor: opts.settings.accentColor,
+        includeHeader: env.includeHeader,
+        title: opts.title,
+        subtitle: opts.subtitle,
+        ciLogoDataUrl: opts.settings.showCiInHeader ? opts.settings.ciLogoDataUrl : undefined,
+        pageIndex: i,
+        totalPages: finalPages.length,
+        fitMode: item.single ? 'contain' : 'top-fit',
+      });
+
+      const dataUrl = pageCanvas.toDataURL('image/png');
+      pdf.addImage(dataUrl, 'PNG', 0, 0, pdfW, pdfH, undefined, 'FAST');
+    }
+
+    const baseName = sanitizeFileName(
+      opts.fileNamePrefix || `A.GEAR_${opts.title}${opts.subtitle ? `_${opts.subtitle}` : ''}`
+    );
+    pdf.save(`${baseName}_${getDateStamp()}.pdf`);
+    return;
+  }
+
   const sourceCanvas = await captureElementToCanvas(target, env);
 
   const aspect = sourceCanvas.width / Math.max(1, sourceCanvas.height);
+  // Wide desktop viewports (>= 900px) always default to A4 landscape so text never shrinks to ~5pt
   const orientation: 'landscape' | 'portrait' =
-    env.orientation === 'auto' ? (aspect >= 0.92 ? 'landscape' : 'portrait') : env.orientation;
+    env.orientation === 'auto'
+      ? domWidth >= 900 || aspect >= 0.92
+        ? 'landscape'
+        : 'portrait'
+      : env.orientation;
 
   // High-DPI A4 page canvas pixels (~200 DPI)
   const pageW = orientation === 'landscape' ? 2338 : 1654;
   const pageH = orientation === 'landscape' ? 1654 : 2338;
-  const bgColor = resolveScreenBackgroundColor(env);
 
   const marginX = Math.round(pageW * 0.022);
   const headerH = env.includeHeader ? Math.round(pageH * 0.056) : Math.round(pageH * 0.02);
@@ -513,12 +781,12 @@ export async function exportScreenToPdf(opts: ScreenExportOptions): Promise<void
 
   // Height of one full-width slice in sourceCanvas pixels
   const sliceSrcH = Math.max(1, Math.floor((availH / availW) * sourceCanvas.width));
-  const breakCandidates = collectBlockBreakCandidates(target, sourceCanvas.height);
+  const breakAnalysis = collectBlockBreakCandidates(target, sourceCanvas.height);
   const slices = computeSmartPageSlices(
     sourceCanvas.height,
     sliceSrcH,
     env.pageFit,
-    breakCandidates
+    breakAnalysis
   );
   const useSinglePage = slices.length === 1;
 

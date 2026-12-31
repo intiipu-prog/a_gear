@@ -96,7 +96,11 @@ export async function exportCurrentView(format: ExportFormat, ctx: ExportContext
   const title = getViewTitle(ctx);
   const subtitle =
     ctx.activeMenu === 'SIM' && ctx.selectedGear
-      ? `${ctx.selectedGear.partNumber ? `[${ctx.selectedGear.partNumber}] ` : ''}${ctx.selectedGear.gearName}`
+      ? `${ctx.selectedGear.partNumber ? `[${ctx.selectedGear.partNumber}] ` : ''}${ctx.selectedGear.gearName}${
+          ctx.selectedGear.specs?.module
+            ? ` (m=${ctx.selectedGear.specs.module}, z=${ctx.selectedGear.specs.teeth})`
+            : ''
+        }`
       : undefined;
 
   if (format === 'PDF') {
