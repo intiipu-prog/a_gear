@@ -1392,14 +1392,32 @@ export default function App() {
     try {
       await signInWithGoogle();
     } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code || '')
+          : '';
       const rawMsg = err instanceof Error ? err.message : String(err);
-      if (/unauthorized-domain/i.test(rawMsg)) {
+      const combined = `${code} ${rawMsg}`;
+
+      if (/unauthorized-domain/i.test(combined)) {
         const host = typeof window !== 'undefined' ? window.location.hostname : '';
         setAuthError(
-          `현재 도메인(${host})이 Firebase 인증 승인 도메인에 등록되지 않았습니다. Firebase Console → Authentication → Settings → Authorized domains에 '${host}'를 추가한 뒤 다시 로그인해 주세요.`
+          `현재 도메인(${host})이 Firebase 승인 도메인에 등록되지 않았습니다. Firebase Console → Authentication → Settings → Authorized domains에 '${host}'를 추가한 뒤 다시 시도해 주세요.`
+        );
+      } else if (/popup-blocked/i.test(combined)) {
+        setAuthError(
+          '브라우저에서 로그인 팝업이 차단되었습니다. 주소창의 팝업 차단을 해제한 뒤 다시 로그인해 주세요.'
+        );
+      } else if (/popup-closed-by-user|cancelled-popup-request/i.test(combined)) {
+        setAuthError('로그인이 취소되었습니다. 다시 로그인하려면 버튼을 클릭해 주세요.');
+      } else if (/network-request-failed/i.test(combined)) {
+        setAuthError('네트워크 연결이 불안정합니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
+      } else if (/internal-error/i.test(combined)) {
+        setAuthError(
+          '로그인 창을 열지 못했습니다. 팝업 차단 설정이나 네트워크·브라우저 보안 상태를 확인해 주세요.'
         );
       } else {
-        setAuthError(err instanceof Error ? err.message : 'Google 로그인에 실패했습니다.');
+        setAuthError('Google 로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.');
       }
     }
   };
@@ -2437,28 +2455,13 @@ export default function App() {
         {activeMenu === 'MFG' && (
           <NoteAccordionSection
             key={`mfg-${mfgTab}`}
-            title="제조 검토 (MANUFACTURING)"
+            title="제조 공정 (MANUFACTURING)"
             headerSlot={
               <div
                 role="tablist"
-                aria-label="MFG 하위 분류"
+                aria-label="제조 공정 하위 분류"
                 className="inline-flex items-center p-0.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shrink-0"
               >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mfgTab === 'drawing'}
-                  onClick={() => setMfgTab('drawing')}
-                  style={mfgTab === 'drawing' ? { backgroundColor: 'var(--agear-accent)' } : undefined}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-                    mfgTab === 'drawing'
-                      ? 'text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                  }`}
-                >
-                  <span>도면검토</span>
-                  <span className="font-mono-num text-[10.5px] opacity-80">{mfgDrawingCount}</span>
-                </button>
                 <button
                   type="button"
                   role="tab"
@@ -2472,7 +2475,31 @@ export default function App() {
                   }`}
                 >
                   <span>제작검토</span>
-                  <span className="font-mono-num text-[10.5px] opacity-80">{mfgProductionCount}</span>
+                  <span className="font-mono-num text-[11px] opacity-80">{mfgProductionCount}</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  disabled={mfgDrawingCount === 0}
+                  aria-selected={mfgTab === 'drawing'}
+                  aria-disabled={mfgDrawingCount === 0}
+                  onClick={() => {
+                    if (mfgDrawingCount > 0) setMfgTab('drawing');
+                  }}
+                  style={mfgTab === 'drawing' && mfgDrawingCount > 0 ? { backgroundColor: 'var(--agear-accent)' } : undefined}
+                  title={mfgDrawingCount === 0 ? '도면검토 문서는 준비 중입니다.' : '도면검토 보기'}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                    mfgDrawingCount === 0
+                      ? 'text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-70'
+                      : mfgTab === 'drawing'
+                        ? 'text-white shadow-xs cursor-pointer'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 cursor-pointer'
+                  }`}
+                >
+                  <span>도면검토</span>
+                  <span className="font-mono-num text-[11px] opacity-80">
+                    {mfgDrawingCount === 0 ? '준비 중' : mfgDrawingCount}
+                  </span>
                 </button>
               </div>
             }
@@ -2666,6 +2693,8 @@ export default function App() {
             onReloadPublicFromFirebase={handleReloadPublicFromFirebase}
             onExportStandaloneHtml={handleExportStandaloneHtml}
             exportingHtmlApp={exportingHtmlApp}
+            onExport={handleExport}
+            exportingFormat={exportingFormat}
             githubSessionToken={githubSessionToken}
             onSetGithubSessionToken={setGithubSessionToken}
             onGenerateSampleParts={handleGenerateSampleParts}

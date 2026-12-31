@@ -316,7 +316,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                     ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100'
                     : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
-                title={isUnlocked ? '클릭하여 뷰어 모드로 전환 (편집 잠금)' : '클릭하여 편집 해제 (초기 비밀번호: 0000)'}
+                title={isUnlocked ? '클릭하여 읽기 전용 · 편집 잠금 모드로 전환' : '클릭하여 편집 잠금을 해제합니다'}
               >
                 {isUnlocked ? (
                   <>
@@ -326,7 +326,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 ) : (
                   <>
                     <Lock className="w-3.5 h-3.5" />
-                    <span className="hidden lg:inline">뷰어 모드</span>
+                    <span className="hidden lg:inline">읽기 전용 · 편집 잠금</span>
                   </>
                 )}
               </button>
@@ -450,7 +450,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   </>
                 ) : (
                   <>
-                    <span>출력</span>
+                    <span>내보내기</span>
                     <ChevronDown className="w-3.5 h-3.5" />
                   </>
                 )}

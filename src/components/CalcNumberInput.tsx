@@ -15,8 +15,10 @@ import {
 interface CalcNumberInputProps {
   value: number | '';
   onCommit: (val: number | '') => void;
-  /** Optional callback fired live while typing valid plain numbers (not partial formulas) */
+  /** Optional callback fired live while typing valid plain numbers within [min, max] */
   onLiveChange?: (val: number) => void;
+  /** Optional callback fired when input fails formula evaluation or violates min/max bounds */
+  onInvalid?: (reason: string) => void;
   allowEmpty?: boolean;
   step?: number;
   min?: number;
@@ -33,14 +35,14 @@ interface CalcNumberInputProps {
 }
 
 /**
- * Numeric key-in input with built-in arithmetic self-calculation.
- * Users can type plain numbers (up to `decimals` decimal places, default 3) OR formulas like "2.25*2", "50-0.05", "(47.25+0.1)/2", "=25.4/16".
- * Pressing Enter or blurring evaluates, rounds, and commits the result.
+ * Numeric key-in input with built-in arithmetic self-calculation and visible validation feedback.
+ * Rejects unparseable text or out-of-range values with an accessible warning banner instead of silently overwriting.
  */
 export const CalcNumberInput: React.FC<CalcNumberInputProps> = ({
   value,
   onCommit,
   onLiveChange,
+  onInvalid,
   allowEmpty = false,
   step = 0.1,
   min,
@@ -55,8 +57,10 @@ export const CalcNumberInput: React.FC<CalcNumberInputProps> = ({
 }) => {
   const [focused, setFocused] = useState(false);
   const [draft, setDraft] = useState('');
+  const [warningMsg, setWarningMsg] = useState<string | null>(null);
   const cancelledRef = useRef(false);
   const dirtyRef = useRef(false);
+  const warningTimerRef = useRef<number | null>(null);
 
   const formatNum = (n: number): string =>
     integer ? String(Math.round(n)) : formatFixedDecimals(n, decimals);
@@ -69,11 +73,42 @@ export const CalcNumberInput: React.FC<CalcNumberInputProps> = ({
     }
   }, [externalStr, focused]);
 
+  useEffect(() => {
+    return () => {
+      if (warningTimerRef.current !== null) {
+        window.clearTimeout(warningTimerRef.current);
+      }
+    };
+  }, []);
+
+  const triggerWarning = (message: string) => {
+    setWarningMsg(message);
+    onInvalid?.(message);
+    if (warningTimerRef.current !== null) {
+      window.clearTimeout(warningTimerRef.current);
+    }
+    warningTimerRef.current = window.setTimeout(() => {
+      setWarningMsg(null);
+      warningTimerRef.current = null;
+    }, 3200);
+  };
+
+  const clearWarning = () => {
+    if (warningTimerRef.current !== null) {
+      window.clearTimeout(warningTimerRef.current);
+      warningTimerRef.current = null;
+    }
+    if (warningMsg !== null) setWarningMsg(null);
+  };
+
+  const roundValue = (rawNum: number): number =>
+    integer ? Math.round(rawNum) : roundToDecimals(rawNum, decimals);
+
   const clampAndRound = (rawNum: number): number => {
-    let n = integer ? Math.round(rawNum) : roundToDecimals(rawNum, decimals);
+    let n = roundValue(rawNum);
     if (min !== undefined && n < min) n = min;
     if (max !== undefined && n > max) n = max;
-    return integer ? Math.round(n) : roundToDecimals(n, decimals);
+    return roundValue(n);
   };
 
   const commitDraft = () => {
@@ -83,17 +118,38 @@ export const CalcNumberInput: React.FC<CalcNumberInputProps> = ({
     const trimmed = draft.trim();
     if (trimmed === '') {
       if (allowEmpty) {
+        clearWarning();
         if (value !== '') onCommit('');
+      } else {
+        setDraft(externalStr);
+        triggerWarning('값을 입력해 주세요.');
       }
       return;
     }
+
     const evaluated = evaluateMathExpression(trimmed);
-    if (evaluated !== null) {
-      const finalVal = clampAndRound(evaluated);
-      const currentComparable = typeof value === 'number' ? clampAndRound(value) : value;
-      if (finalVal !== currentComparable) {
-        onCommit(finalVal);
-      }
+    if (evaluated === null || !Number.isFinite(evaluated)) {
+      setDraft(externalStr);
+      triggerWarning('수식을 계산할 수 없습니다.');
+      return;
+    }
+
+    const rounded = roundValue(evaluated);
+    if (min !== undefined && rounded < min) {
+      setDraft(externalStr);
+      triggerWarning(`${min} 이상 입력해 주세요.`);
+      return;
+    }
+    if (max !== undefined && rounded > max) {
+      setDraft(externalStr);
+      triggerWarning(`${max} 이하로 입력해 주세요.`);
+      return;
+    }
+
+    clearWarning();
+    const currentComparable = typeof value === 'number' ? roundValue(value) : value;
+    if (rounded !== currentComparable) {
+      onCommit(rounded);
     }
   };
 
@@ -106,10 +162,12 @@ export const CalcNumberInput: React.FC<CalcNumberInputProps> = ({
         type="text"
         inputMode="decimal"
         disabled={disabled}
+        aria-invalid={warningMsg ? true : undefined}
         {...excelCellAttrs(excelCell)}
         value={focused ? draft : externalStr}
         placeholder={placeholder}
         title={
+          warningMsg ||
           title ||
           (integer
             ? '정수 또는 수식 직접 입력 (예: 20+4)'
@@ -133,25 +191,29 @@ export const CalcNumberInput: React.FC<CalcNumberInputProps> = ({
           }
           dirtyRef.current = true;
           setDraft(nextText);
+          clearWarning();
 
           if (nextText.trim() === '' && allowEmpty) {
             onCommit('');
             return;
           }
 
-          // Live update only when user typed a plain numeric value (avoid jumping mid-formula)
+          // Live update only when plain number is strictly inside [min, max] (prevents silent clamping on 0/-5/99999)
           if (!hasMathExpression(nextText)) {
-            const plain = Number(nextText.trim().replace(/,/g, ''));
+            const cleaned = nextText.trim().replace(/,/g, '');
+            const plain = Number(cleaned);
             if (
-              nextText.trim() !== '' &&
-              nextText.trim() !== '-' &&
-              nextText.trim() !== '+' &&
-              !nextText.trim().endsWith('.') &&
+              cleaned !== '' &&
+              cleaned !== '-' &&
+              cleaned !== '+' &&
+              !cleaned.endsWith('.') &&
               Number.isFinite(plain)
             ) {
-              const finalVal = clampAndRound(plain);
-              if (onLiveChange) {
-                onLiveChange(finalVal);
+              const rounded = roundValue(plain);
+              const withinMin = min === undefined || rounded >= min;
+              const withinMax = max === undefined || rounded <= max;
+              if (withinMin && withinMax && onLiveChange) {
+                onLiveChange(rounded);
               }
             }
           }
@@ -175,6 +237,7 @@ export const CalcNumberInput: React.FC<CalcNumberInputProps> = ({
           } else if (e.key === 'Escape') {
             cancelledRef.current = true;
             dirtyRef.current = false;
+            clearWarning();
             setDraft(externalStr);
             setFocused(false);
             e.currentTarget.blur();
@@ -183,17 +246,37 @@ export const CalcNumberInput: React.FC<CalcNumberInputProps> = ({
             const current =
               evaluateMathExpression(draft) ?? (typeof value === 'number' ? value : 0);
             const delta = e.key === 'ArrowUp' ? step : -step;
-            const stepped = clampAndRound(current + delta);
+            const rawNext = roundValue(current + delta);
+            if (min !== undefined && rawNext < min) {
+              triggerWarning(`${min} 이상 입력해 주세요.`);
+              return;
+            }
+            if (max !== undefined && rawNext > max) {
+              triggerWarning(`${max} 이하로 입력해 주세요.`);
+              return;
+            }
+            const stepped = clampAndRound(rawNext);
             dirtyRef.current = false;
+            clearWarning();
             setDraft(formatNum(stepped));
             onCommit(stepped);
           }
         }}
-        className={className}
+        className={`${className}${
+          warningMsg ? ' ring-2 ring-inset ring-rose-500 bg-rose-50/70 dark:bg-rose-950/40' : ''
+        }`}
       />
       {showPreview && previewVal !== null && (
-        <span className="pointer-events-none absolute -top-5 right-0 z-30 px-1.5 py-0.5 rounded bg-slate-900 dark:bg-blue-600 text-white text-[9.5px] font-mono-num font-semibold shadow-md whitespace-nowrap">
-          = {formatNum(clampAndRound(previewVal))}
+        <span className="pointer-events-none absolute -top-6 right-0 z-30 px-1.5 py-0.5 rounded bg-slate-900 dark:bg-blue-600 text-white text-[10.5px] font-mono-num font-semibold shadow-md whitespace-nowrap">
+          = {formatNum(roundValue(previewVal))}
+        </span>
+      )}
+      {warningMsg && (
+        <span
+          role="alert"
+          className="pointer-events-none absolute -top-7 right-0 z-40 px-2 py-0.5 rounded-md bg-rose-600 text-white text-[11px] font-semibold shadow-lg whitespace-nowrap"
+        >
+          {warningMsg}
         </span>
       )}
     </span>

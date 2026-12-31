@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
   Cloud,
@@ -8,6 +8,8 @@ import {
   Download,
   ExternalLink,
   FileCode2,
+  FileSpreadsheet,
+  FileText,
   GripVertical,
   Image as ImageIcon,
   KeyRound,
@@ -27,6 +29,7 @@ import {
 import {
   AppData,
   AppSettings,
+  ExportFormat,
   NamedOption,
   NoteSlideSize,
   SetSubTab,
@@ -34,6 +37,18 @@ import {
   SlideBackgroundPattern,
   SlideThemeSettings,
 } from '../types/gear';
+import {
+  DISPLAY_INNER_TABS,
+  DISPLAY_LEGACY_KEYS,
+  DisplayInnerTab,
+  EXPORT_NAV_ITEMS,
+  MASTER_INNER_TABS,
+  MASTER_LEGACY_KEYS,
+  MasterInnerTab,
+  SETTINGS_NAV_ITEMS,
+  isExportSetTab,
+  normalizePrimarySetTab,
+} from '../config/navigation';
 import {
   DEFAULT_SLIDE_THEME,
   getSlideSurfaceStyle,
@@ -80,6 +95,8 @@ interface SetSectionProps {
   onReloadPublicFromFirebase?: () => Promise<{ ok: boolean; message: string }>;
   onExportStandaloneHtml?: () => Promise<{ ok: boolean; message: string }>;
   exportingHtmlApp?: boolean;
+  onExport?: (format: ExportFormat) => void;
+  exportingFormat?: ExportFormat | null;
   githubSessionToken: string | null;
   onSetGithubSessionToken: (token: string | null) => void;
   onGenerateSampleParts: () => number;
@@ -87,21 +104,6 @@ interface SetSectionProps {
   onDeleteGear: (id: string) => void;
   onOpenGearInModeling?: (gearId: string, tab?: 'design' | 'tool' | 'heat' | 'comp') => void;
 }
-
-const SET_TABS: Array<{ key: SetSubTab; label: string }> = [
-  { key: 'projects', label: '사업' },
-  { key: 'modules', label: '모듈' },
-  { key: 'parts', label: '부품' },
-  { key: 'lines', label: '선 설정' },
-  { key: 'shapes', label: '형상' },
-  { key: 'color', label: '색상' },
-  { key: 'ci', label: 'CI' },
-  { key: 'slides', label: '슬라이드' },
-  { key: 'export', label: '출력 설정' },
-  { key: 'data', label: '데이터' },
-  { key: 'github', label: 'GitHub' },
-  { key: 'password', label: '비밀번호' },
-];
 
 const ACCENT_PRESETS = [
   { name: 'Inspection Navy', hex: '#1e3a5f' },
@@ -139,6 +141,8 @@ export const SetSection: React.FC<SetSectionProps> = ({
   onReloadPublicFromFirebase,
   onExportStandaloneHtml,
   exportingHtmlApp = false,
+  onExport,
+  exportingFormat = null,
   githubSessionToken,
   onSetGithubSessionToken,
   onGenerateSampleParts,
@@ -152,6 +156,33 @@ export const SetSection: React.FC<SetSectionProps> = ({
     setLocalColorSubTab(sub);
     onChangeColorSubTab?.(sub);
   };
+
+  const isExportGroup = isExportSetTab(setTab);
+  const primaryTab = normalizePrimarySetTab(setTab);
+  const currentGroupTabs = isExportGroup ? EXPORT_NAV_ITEMS : SETTINGS_NAV_ITEMS;
+
+  const [masterInnerTab, setMasterInnerTab] = useState<MasterInnerTab>('projects');
+  const [displayInnerTab, setDisplayInnerTab] = useState<DisplayInnerTab>('lines');
+
+  useEffect(() => {
+    if (MASTER_LEGACY_KEYS.includes(setTab)) {
+      setMasterInnerTab(setTab as MasterInnerTab);
+    } else if (DISPLAY_LEGACY_KEYS.includes(setTab)) {
+      setDisplayInnerTab(setTab as DisplayInnerTab);
+    }
+  }, [setTab]);
+
+  const effectiveTab: SetSubTab =
+    primaryTab === 'master'
+      ? MASTER_LEGACY_KEYS.includes(setTab)
+        ? setTab
+        : masterInnerTab
+      : primaryTab === 'display'
+        ? DISPLAY_LEGACY_KEYS.includes(setTab)
+          ? setTab
+          : displayInnerTab
+        : primaryTab;
+
   const [newOptionName, setNewOptionName] = useState('');
   const [newOptionDesc, setNewOptionDesc] = useState('');
   const [previewShape, setPreviewShape] = useState<ShapeAsset | null>(null);
@@ -477,45 +508,213 @@ export const SetSection: React.FC<SetSectionProps> = ({
       {/* Header */}
       <div className="pb-3 sm:pb-4 border-b border-slate-200 dark:border-slate-800">
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
-          설정 (SETTING)
+          {isExportGroup ? '출력 · 공유' : '설정'}
         </h1>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-          사업 · 모듈 마스터 관리, 형상 이미지 저장소, 테마 색상, CI, JSON 데이터 백업 및 비밀번호 설정
+        <p className="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 mt-1">
+          {isExportGroup
+            ? '화면 내보내기(PDF·PPT·Excel·HTML), 출력 설정, 단일 파일·JSON 백업 및 GitHub 연동'
+            : '마스터 데이터(사업·모듈·부품), 표시 설정, 편집 잠금 및 계정·동기화 관리'}
         </p>
       </div>
 
-      {/* Sub-Tabs (Horizontally scrollable on mobile) */}
-      <div className="flex w-full md:inline-flex md:w-auto items-center gap-1 p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-x-auto no-scrollbar shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-        {SET_TABS.map((t) => {
-          const active = setTab === t.key;
-          return (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => onChangeSetTab(t.key)}
-              style={active ? { backgroundColor: 'var(--agear-accent)' } : undefined}
-              className={`px-3 sm:px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                active
-                  ? 'text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100'
-              }`}
-            >
-              {t.label}
-            </button>
-          );
-        })}
+      {/* Responsive Sub-Navigation: Mobile Dropdown (<md) + Wrapping Tab Bar (>=md), zero hidden items */}
+      <div className="space-y-2.5">
+        <div className="md:hidden">
+          <label className="sr-only" htmlFor="agear-set-mobile-select">
+            {isExportGroup ? '출력 · 공유 하위 메뉴 선택' : '설정 하위 메뉴 선택'}
+          </label>
+          <select
+            id="agear-set-mobile-select"
+            value={primaryTab}
+            onChange={(e) => onChangeSetTab(e.target.value as SetSubTab)}
+            className="w-full h-10 px-3 text-[13px] font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+          >
+            {currentGroupTabs.map((t) => (
+              <option key={t.key} value={t.key}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="hidden md:inline-flex flex-wrap items-center gap-1 p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+          {currentGroupTabs.map((t) => {
+            const active = primaryTab === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => onChangeSetTab(t.key)}
+                style={active ? { backgroundColor: 'var(--agear-accent)' } : undefined}
+                className={`px-3.5 py-2 text-[12.5px] font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                  active
+                    ? 'text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100'
+                }`}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Consolidated Inner Sub-Tabs for 마스터 데이터 */}
+        {primaryTab === 'master' && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+            {MASTER_INNER_TABS.map((sub) => {
+              const active = effectiveTab === sub.key;
+              return (
+                <button
+                  key={sub.key}
+                  type="button"
+                  onClick={() => {
+                    setMasterInnerTab(sub.key);
+                    onChangeSetTab(sub.key);
+                  }}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100'
+                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {sub.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Consolidated Inner Sub-Tabs for 표시 설정 */}
+        {primaryTab === 'display' && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+            {DISPLAY_INNER_TABS.map((sub) => {
+              const active = effectiveTab === sub.key;
+              return (
+                <button
+                  key={sub.key}
+                  type="button"
+                  onClick={() => {
+                    setDisplayInnerTab(sub.key);
+                    onChangeSetTab(sub.key);
+                  }}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100'
+                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {sub.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
+      {/* 0. 화면 내보내기 (EXPORT > screen-export) */}
+      {effectiveTab === 'screen-export' && (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                화면 내보내기 (PDF · PPT · Excel · HTML 보고서)
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                원하는 형식을 선택해 현재 작업 데이터를 즉시 문서 파일로 저장합니다. 상단 바의 「내보내기 ▾」에서도 어느 화면에서나 바로 실행할 수 있습니다.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onChangeSetTab('export')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>출력 설정 보기</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {(
+              [
+                {
+                  format: 'PDF' as ExportFormat,
+                  title: 'PDF 문서 (.pdf)',
+                  desc: '인쇄 및 결재 공유용 다중 페이지 PDF',
+                  icon: FileText,
+                  iconCls: 'text-rose-600 bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900',
+                },
+                {
+                  format: 'PPT' as ExportFormat,
+                  title: 'PowerPoint (.pptx)',
+                  desc: '프레젠테이션·보고 회의용 슬라이드',
+                  icon: Presentation,
+                  iconCls: 'text-amber-600 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-900',
+                },
+                {
+                  format: 'EXCEL' as ExportFormat,
+                  title: 'Excel 시트 (.xlsx)',
+                  desc: '제원·치수·열처리 데이터 편집용 워크북',
+                  icon: FileSpreadsheet,
+                  iconCls: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900',
+                },
+                {
+                  format: 'HTML_REPORT' as ExportFormat,
+                  title: 'HTML 보고서 (.html)',
+                  desc: '브라우저에서 바로 열람하는 보고서 파일',
+                  icon: FileCode2,
+                  iconCls: 'text-sky-600 bg-sky-50 dark:bg-sky-950/40 border-sky-200 dark:border-sky-900',
+                },
+              ] as const
+            ).map((card) => {
+              const Icon = card.icon;
+              const busy = exportingFormat === card.format;
+              return (
+                <div
+                  key={card.format}
+                  className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950 flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-2">
+                    <div className={`w-9 h-9 rounded-lg border flex items-center justify-center ${card.iconCls}`}>
+                      <Icon className="w-4.5 h-4.5" />
+                    </div>
+                    <div className="text-[13px] font-bold text-slate-900 dark:text-slate-100">
+                      {card.title}
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                      {card.desc}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!onExport || exportingFormat !== null}
+                    onClick={() => onExport?.(card.format)}
+                    style={{ backgroundColor: 'var(--agear-accent)' }}
+                    className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold text-white rounded-lg hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                  >
+                    {busy ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Download className="w-3.5 h-3.5" />
+                    )}
+                    <span>{busy ? '생성 중...' : '내보내기'}</span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* 1. 사업 */}
-      {setTab === 'projects' &&
+      {effectiveTab === 'projects' &&
         renderNamedListEditor('projects', '사업 (Project) 마스터 목록', '새 사업명 입력')}
 
       {/* 2. 모듈 */}
-      {setTab === 'modules' &&
+      {effectiveTab === 'modules' &&
         renderNamedListEditor('modules', '모듈 (Module) 마스터 목록', '새 모듈명 입력')}
 
       {/* 2.2 부품 (임의 샘플 부품 20개 생성 · 일괄 삭제 · 전체 부품 관리) */}
-      {setTab === 'parts' && (
+      {effectiveTab === 'parts' && (
         <PartsSettingsPanel
           gears={data.gears}
           onGenerateSamples={onGenerateSampleParts}
@@ -526,8 +725,8 @@ export const SetSection: React.FC<SetSectionProps> = ({
         />
       )}
 
-      {/* 2.5 선 설정 (각 경 기준선 색상 · 굵기 · 형식 설정, 형상 탭 앞) */}
-      {setTab === 'lines' && (
+      {/* 2.5 치수선 스타일 */}
+      {effectiveTab === 'lines' && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
           <DiameterLineSettingsContent
             diameterLineStyles={data.settings.diameterLineStyles}
@@ -538,7 +737,7 @@ export const SetSection: React.FC<SetSectionProps> = ({
       )}
 
       {/* 3. 형상 (상단 이미지 / 하단 정보 및 관리) */}
-      {setTab === 'shapes' && (
+      {effectiveTab === 'shapes' && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -640,7 +839,7 @@ export const SetSection: React.FC<SetSectionProps> = ({
       )}
 
       {/* 4. 색상 (테마 / 넘버링) */}
-      {setTab === 'color' && (
+      {effectiveTab === 'color' && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-5">
           {/* Header + 테마 / 넘버링 Segmented Toggle */}
           <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
@@ -786,7 +985,7 @@ export const SetSection: React.FC<SetSectionProps> = ({
       )}
 
       {/* 5. CI */}
-      {setTab === 'ci' && (
+      {effectiveTab === 'ci' && (
         <div className="space-y-5">
           {/* 5-1. CI 로고 설정 */}
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-5">
@@ -874,7 +1073,7 @@ export const SetSection: React.FC<SetSectionProps> = ({
       )}
 
       {/* 5-2. 출력 환경 설정 (모든 출력 화면 동일 포맷) */}
-      {setTab === 'export' && (
+      {effectiveTab === 'export' && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
             <div className="flex items-start gap-3">
@@ -1048,8 +1247,8 @@ export const SetSection: React.FC<SetSectionProps> = ({
         </div>
       )}
 
-      {/* 6. 데이터 (.json 내보내기, 가져오기, 데이터 리셋 + Firebase 클라우드 동기화) */}
-      {setTab === 'data' && (
+      {/* 6A. 계정 · 동기화 (Firebase 로그인/로그아웃 및 클라우드 저장 상태) */}
+      {effectiveTab === 'account' && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-5">
           {/* Firebase Firestore DB Management Panel */}
           <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950 space-y-3.5">
@@ -1226,7 +1425,12 @@ export const SetSection: React.FC<SetSectionProps> = ({
               </a>
             </div>
           </div>
+        </div>
+      )}
 
+      {/* 6B. 단일 파일 · 백업 (HTML 프로그램 다운로드, JSON 내보내기/가져오기, 데이터 리셋) */}
+      {effectiveTab === 'data' && (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-5">
           {/* Standalone Single-File HTML Program Export */}
           {onExportStandaloneHtml && (
             <div className="p-4 rounded-xl border border-blue-200 dark:border-blue-900/70 bg-blue-50/40 dark:bg-blue-950/20 flex flex-wrap items-center justify-between gap-3">
@@ -1365,7 +1569,7 @@ export const SetSection: React.FC<SetSectionProps> = ({
       )}
 
       {/* 6.5 슬라이드 배경 및 테마 설정 */}
-      {setTab === 'slides' && (
+      {effectiveTab === 'slides' && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
             <div className="flex items-center gap-2">
@@ -1857,7 +2061,7 @@ export const SetSection: React.FC<SetSectionProps> = ({
       )}
 
       {/* 7. GitHub 백엔드 연동 */}
-      {setTab === 'github' && (
+      {effectiveTab === 'github' && (
         <GitHubSettingsPanel
           data={data}
           githubSessionToken={githubSessionToken}
@@ -1867,14 +2071,14 @@ export const SetSection: React.FC<SetSectionProps> = ({
         />
       )}
 
-      {/* 8. 비밀번호 */}
-      {setTab === 'password' && (
+      {/* 8. 편집 잠금 */}
+      {effectiveTab === 'password' && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-5 max-w-xl">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <KeyRound className="w-4 h-4 text-blue-600" />
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                입력 보호 비밀번호 관리
+                편집 잠금 설정
               </h3>
             </div>
             <button

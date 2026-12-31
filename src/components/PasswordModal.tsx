@@ -60,10 +60,10 @@ export const PasswordModal: React.FC<PasswordModalProps> = ({
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                입력 권한 비밀번호 확인
+                편집 잠금 해제
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {actionDescription || '데이터 입력 및 수정을 위해 비밀번호를 입력하세요.'}
+                {actionDescription || '데이터 입력 및 수정을 위해 편집 잠금 암호를 입력하세요.'}
               </p>
             </div>
           </div>
@@ -85,12 +85,12 @@ export const PasswordModal: React.FC<PasswordModalProps> = ({
               setInput(e.target.value);
               setError('');
             }}
-            placeholder="비밀번호 입력 (초기값: 0000)"
+            placeholder="편집 잠금 암호 입력"
             className="w-full px-3 py-2.5 text-sm font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
           />
           {error && <p className="text-xs text-rose-600 dark:text-rose-400 mt-1.5">{error}</p>}
-          <p className="text-[11px] text-slate-400 mt-1.5">
-            초기 비밀번호는 0000이며, SET &gt; 비밀번호에서 변경할 수 있습니다.
+          <p className="text-xs text-slate-400 mt-1.5">
+            편집 잠금 암호는 설정 &gt; 편집 잠금에서 확인 및 변경할 수 있습니다.
           </p>
         </div>
 

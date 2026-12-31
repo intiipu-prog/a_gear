@@ -298,7 +298,7 @@ export const NoteAccordionSection: React.FC<NoteAccordionSectionProps> = ({
             </h1>
             {headerSlot}
             {items.length > 0 && viewMode === 'board' && (
-              <div className="flex items-center gap-1 p-0.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-x-auto no-scrollbar max-w-full">
+              <div className="flex flex-wrap items-center gap-1 p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg max-w-full">
                 <button
                   type="button"
                   onClick={() => {
@@ -306,7 +306,7 @@ export const NoteAccordionSection: React.FC<NoteAccordionSectionProps> = ({
                     setBoardSelectedId(null);
                   }}
                   style={boardGroupFilter === 'all' ? { backgroundColor: 'var(--agear-accent)' } : undefined}
-                  className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     boardGroupFilter === 'all'
                       ? 'text-white shadow-xs'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
@@ -325,7 +325,7 @@ export const NoteAccordionSection: React.FC<NoteAccordionSectionProps> = ({
                         setBoardSelectedId(null);
                       }}
                       style={active ? { backgroundColor: 'var(--agear-accent)' } : undefined}
-                      className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         active
                           ? 'text-white shadow-xs'
                           : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'

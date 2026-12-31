@@ -44,10 +44,22 @@ import {
 
 const TARGET_STORAGE_KEY = 'agear_github_target_v1';
 
-const DEV_CALLBACK_URL =
-  'https://ais-dev-hruhrxxvktczvg34t7zlzp-74790693739.asia-east1.run.app/auth/callback';
-const SHARED_CALLBACK_URL =
-  'https://ais-pre-hruhrxxvktczvg34t7zlzp-74790693739.asia-east1.run.app/auth/callback';
+function detectStaticHostingEnvironment(): boolean {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname || '';
+  const proto = window.location.protocol || '';
+  const isStandalone = Boolean(
+    (window as Window & { __AGEAR_STANDALONE__?: boolean }).__AGEAR_STANDALONE__
+  );
+  return isStandalone || proto === 'file:' || /\.github\.io$/i.test(host);
+}
+
+function getDynamicCallbackUrl(): string {
+  if (typeof window === 'undefined' || !window.location?.origin || window.location.origin === 'null') {
+    return '/auth/callback';
+  }
+  return `${window.location.origin}/auth/callback`;
+}
 
 function loadSavedTarget(): GitHubTargetConfig {
   try {
@@ -110,7 +122,10 @@ export const GitHubSettingsPanel: React.FC<GitHubSettingsPanelProps> = ({
   const [creatingRepo, setCreatingRepo] = useState(false);
 
   const [syncBusy, setSyncBusy] = useState<'push' | 'pull' | 'restore' | null>(null);
-  const [staticHostMode, setStaticHostMode] = useState(false);
+  const [staticHostMode, setStaticHostMode] = useState<boolean>(() =>
+    detectStaticHostingEnvironment()
+  );
+  const dynamicCallbackUrl = status?.callbackUrl || getDynamicCallbackUrl();
 
   // GitHub Pages (github.io) Publish State
   const [pagesBranch, setPagesBranch] = useState('gh-pages');
@@ -528,23 +543,29 @@ export const GitHubSettingsPanel: React.FC<GitHubSettingsPanelProps> = ({
               </div>
             )}
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                   GitHub 백엔드 저장소 연동
                 </h3>
-                <span
-                  className={`px-2 py-0.5 text-[10px] font-bold rounded ${
-                    status?.connected
-                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                      : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
-                  }`}
-                >
-                  {status?.connected
-                    ? status.mode === 'oauth'
-                      ? 'OAuth 연결됨'
-                      : '서버 토큰 활성'
-                    : '미연결'}
-                </span>
+                {staticHostMode ? (
+                  <span className="px-2 py-0.5 text-[11px] font-bold rounded bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200 border border-amber-200 dark:border-amber-800">
+                    정적 호스팅 · 서버 연동 미지원
+                  </span>
+                ) : (
+                  <span
+                    className={`px-2 py-0.5 text-[11px] font-bold rounded ${
+                      status?.connected
+                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                        : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                    }`}
+                  >
+                    {status?.connected
+                      ? status.mode === 'oauth'
+                        ? 'OAuth 연결됨'
+                        : '서버 토큰 활성'
+                      : '미연결'}
+                  </span>
+                )}
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {status?.connected && status.user
@@ -589,59 +610,52 @@ export const GitHubSettingsPanel: React.FC<GitHubSettingsPanelProps> = ({
           </div>
         </div>
 
-        {/* OAuth Callback URL & Environment Guide */}
+        {staticHostMode && (
+          <div className="p-3.5 rounded-lg border text-xs bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 space-y-1.5">
+            <div className="flex items-center gap-2 font-bold">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <span>정적 호스팅(GitHub Pages)에서는 서버 연동이 지원되지 않습니다.</span>
+            </div>
+            <p className="text-xs leading-relaxed opacity-90">
+              GitHub OAuth·저장소 커밋 API는 백엔드 서버가 실행 중인 환경에서만 동작합니다. 데이터 저장과 동기화는 <strong>설정 &gt; 계정 · 동기화(Firebase)</strong> 또는 <strong>출력 · 공유 &gt; 단일 파일 · 백업(.json/.html)</strong>을 이용해 주세요.
+            </p>
+          </div>
+        )}
+
+        {/* OAuth Callback URL & Environment Guide (Derived dynamically from current origin) */}
         <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-semibold text-slate-700 dark:text-slate-300">
               GitHub OAuth App 등록용 Callback URL 및 서버 환경 변수
             </span>
-            <span className="font-mono text-slate-500">
+            <span className="font-mono text-[11px] text-slate-500">
               {status?.oauthConfigured
                 ? 'GITHUB_CLIENT_ID / SECRET 설정됨'
                 : '서버 Secrets에 GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET (또는 GITHUB_TOKEN) 필요'}
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px]">
-            {[
-              { label: '개발 URL (Dev)', url: DEV_CALLBACK_URL },
-              { label: '공유 URL (Shared)', url: SHARED_CALLBACK_URL },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded"
-              >
-                <div className="min-w-0">
-                  <span className="font-semibold text-slate-500 mr-1.5">{item.label}:</span>
-                  <span className="font-mono text-slate-800 dark:text-slate-200 truncate block">
-                    {item.url}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => copyText(item.url)}
-                  className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 shrink-0 cursor-pointer"
-                  title="콜백 URL 복사"
-                >
-                  {copiedUrl === item.url ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
-                  ) : (
-                    <Copy className="w-3.5 h-3.5" />
-                  )}
-                </button>
-              </div>
-            ))}
+          <div className="flex items-center justify-between gap-2 px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-xs">
+            <div className="min-w-0">
+              <span className="font-semibold text-slate-500 mr-1.5">현재 도메인 Callback URL:</span>
+              <span className="font-mono text-slate-800 dark:text-slate-200 break-all">
+                {dynamicCallbackUrl}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => copyText(dynamicCallbackUrl)}
+              className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 shrink-0 cursor-pointer"
+              title="콜백 URL 복사"
+            >
+              {copiedUrl === dynamicCallbackUrl ? (
+                <Check className="w-3.5 h-3.5 text-emerald-600" />
+              ) : (
+                <Copy className="w-3.5 h-3.5" />
+              )}
+            </button>
           </div>
         </div>
-
-        {staticHostMode && (
-          <div className="p-3.5 rounded-lg border text-xs bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-200 space-y-1">
-            <div className="font-bold">정적 웹 호스팅(GitHub Pages) 모드로 실행 중입니다.</div>
-            <p className="text-[11px] opacity-90">
-              기어 설계·3D/2D 모델링·슬라이드 편집·내보내기와 함께 <strong>Firebase Firestore DB 저장·동기화</strong>도 브라우저에서 직접 동작합니다. (상단 「Firebase 로그인」 또는 SET &gt; 데이터 탭 이용)
-            </p>
-          </div>
-        )}
 
         {(status?.authError || status?.oauthHint) && (
           <div className="p-3 rounded-lg border text-xs font-medium bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 space-y-1">

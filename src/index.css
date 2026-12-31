@@ -258,11 +258,11 @@ html, body {
   background-color: rgba(148, 163, 184, 0.45);
 }
 
-/* Hide duplicate inline sub-tabs when desktop sidebar tree is expanded */
+/* Hide duplicate inline sub-tabs when xl desktop sidebar tree is expanded */
 .agear-sidebar-active-label {
   display: none;
 }
-@media (min-width: 768px) {
+@media (min-width: 1280px) {
   .agear-platform-root[data-sidebar-open="true"] .agear-sidebar-dup-tabs {
     display: none;
   }

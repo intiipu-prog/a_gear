@@ -765,7 +765,7 @@ export default function ModelingStandaloneApp() {
               className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-slate-400 cursor-pointer"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">선 설정</span>
+              <span className="hidden sm:inline">치수선 스타일</span>
             </button>
 
             <button

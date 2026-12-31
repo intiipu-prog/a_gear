@@ -48,40 +48,44 @@ function getDateStamp(): string {
 export function getViewTitle(ctx: ExportContext): string {
   switch (ctx.activeMenu) {
     case 'BASIC':
-      return '기어 기본 (Gear basic)';
+      return '자료실 — 기어 기초';
     case 'MFG':
       return ctx.mfgTab === 'drawing'
-        ? '제조 검토 — 도면검토'
-        : '제조 검토 — 제작검토';
+        ? '자료실 — 제조 공정 (도면검토)'
+        : '자료실 — 제조 공정 (제작검토)';
     case 'SIM': {
       const subMap: Record<SimSubTab, string> = {
-        summary: '모델링 — 부품 리스트',
-        parts: '모델링 — 부품 리스트',
-        design: '모델링 — 기어설계',
-        tool: '모델링 — 공구설계',
-        heat: '모델링 — 열처리 변화량',
-        comp: '모델링 — 가공 보정',
+        summary: '작업 — 부품 목록',
+        parts: '작업 — 부품 목록',
+        design: '작업 — 기어 설계',
+        tool: '작업 — 공구 설계',
+        heat: '작업 — 열처리 변형',
+        comp: '작업 — 가공 보정',
       };
       return subMap[ctx.simTab];
     }
     case 'REF':
       return ctx.refTab === 'class'
-        ? 'REFERENCE — CLASS (등급 비교표)'
-        : 'REFERENCE — STANDARD (표준 규격)';
+        ? '자료실 — 공차 등급'
+        : '자료실 — 표준 규격';
     case 'SET': {
       const setMap: Record<SetSubTab, string> = {
-        projects: '설정 — 사업',
-        modules: '설정 — 모듈',
-        parts: '설정 — 부품',
-        lines: '설정 — 선 설정',
-        shapes: '설정 — 형상',
-        color: '설정 — 색상',
-        ci: '설정 — CI',
-        slides: '설정 — 슬라이드',
-        export: '설정 — 출력 설정',
-        data: '설정 — 데이터',
-        github: '설정 — GitHub',
-        password: '설정 — 비밀번호',
+        'screen-export': '출력 · 공유 — 화면 내보내기',
+        export: '출력 · 공유 — 출력 설정',
+        data: '출력 · 공유 — 단일 파일 · 백업',
+        github: '출력 · 공유 — GitHub 연동',
+        master: '설정 — 마스터 데이터',
+        display: '설정 — 표시 설정',
+        password: '설정 — 편집 잠금',
+        account: '설정 — 계정 · 동기화',
+        projects: '설정 — 마스터 데이터 (사업)',
+        modules: '설정 — 마스터 데이터 (모듈)',
+        parts: '설정 — 마스터 데이터 (부품)',
+        lines: '설정 — 표시 설정 (치수선 스타일)',
+        shapes: '설정 — 표시 설정 (형상 보관함)',
+        color: '설정 — 표시 설정 (색상 · 넘버링)',
+        ci: '설정 — 표시 설정 (CI 로고)',
+        slides: '설정 — 표시 설정 (슬라이드 배경)',
       };
       return setMap[ctx.setTab];
     }

@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Copy,
   Crosshair,
+  FileSpreadsheet,
   FileText,
   GripVertical,
   ImagePlus,
@@ -43,7 +44,13 @@ import {
   resolveHeatToleranceThreshold,
 } from './HeatOrderAnalysisView';
 import { PinBadgeVisual, PinLeaderSvgLine } from './PinBadge';
+import { domToCanvas } from 'modern-screenshot';
 import { excelCellAttrs, handleExcelGridKeyDown } from '../utils/excelGridNav';
+import {
+  exportHeatReportToExcel,
+  exportHeatReportToPdf,
+  exportHeatReportToPpt,
+} from '../utils/heatReportExport';
 
 const HEAT_LEFT_WIDTH_STORAGE_KEY = 'agear_heat_left_width_v1';
 const HEAT_LEFT_WIDTH_DEFAULT = 272;
@@ -55,6 +62,7 @@ interface HeatTreatmentSectionProps {
   allGears?: GearPart[];
   onSelectGearId?: (gearId: string) => void;
   shapes: ShapeAsset[];
+  accentColor?: string;
   pinStyleSettings?: PinStyleSettings;
   onOpenPinStyleSettings?: () => void;
   onUpdateGear: (id: string, patch: Partial<GearPart>) => void;
@@ -221,6 +229,7 @@ export const HeatTreatmentSection: React.FC<HeatTreatmentSectionProps> = ({
   allGears,
   onSelectGearId,
   shapes,
+  accentColor,
   pinStyleSettings,
   onOpenPinStyleSettings,
   onUpdateGear,
@@ -262,8 +271,9 @@ export const HeatTreatmentSection: React.FC<HeatTreatmentSectionProps> = ({
   const [partImageLightboxOpen, setPartImageLightboxOpen] = useState<boolean>(false);
   const [productImageLightboxOpen, setProductImageLightboxOpen] = useState<boolean>(false);
   const [exportMenuOpen, setExportMenuOpen] = useState<boolean>(false);
-  const [exportingFormat, setExportingFormat] = useState<'PDF' | 'PPT' | null>(null);
+  const [exportingFormat, setExportingFormat] = useState<'PDF' | 'PPT' | 'EXCEL' | null>(null);
   const exportMenuRef = useRef<HTMLDivElement | null>(null);
+  const analysisPanelRef = useRef<HTMLDivElement | null>(null);
 
   // Right panel view switcher: 입력 시트 vs 오더별 분석
   const [viewTab, setViewTab] = useState<'sheet' | 'analysis'>('sheet');
@@ -1461,15 +1471,48 @@ export const HeatTreatmentSection: React.FC<HeatTreatmentSectionProps> = ({
     };
   }, [exportMenuOpen]);
 
-  const handleExportFormat = async (format: 'PDF' | 'PPT') => {
+  const handleExportFormat = async (format: 'PDF' | 'PPT' | 'EXCEL') => {
     if (exportingFormat) return;
     setExportMenuOpen(false);
     setExportingFormat(format);
     try {
-      if (onExportReport) {
-        await onExportReport(format);
+      const exportSettings = {
+        accentColor,
+        pinStyleSettings,
+      };
+      if (format === 'EXCEL') {
+        exportHeatReportToExcel(gear, shapes, exportSettings);
+        return;
+      }
+
+      let analysisImageDataUrl: string | null = null;
+      if (viewTab === 'analysis' && analysisPanelRef.current) {
+        try {
+          const canvas = await domToCanvas(analysisPanelRef.current, {
+            scale: 2,
+            backgroundColor: '#ffffff',
+            filter: (node) =>
+              !(node instanceof HTMLElement && node.dataset.exportIgnore === 'true'),
+          });
+          analysisImageDataUrl = canvas.toDataURL('image/png');
+        } catch {
+          analysisImageDataUrl = null;
+        }
+      }
+
+      const exportOptions = {
+        selectedOrderKey: effectiveSelectedOrderKey,
+        analysisImageDataUrl,
+      };
+
+      if (format === 'PPT') {
+        await exportHeatReportToPpt(gear, shapes, exportSettings, exportOptions);
       } else {
-        window.print();
+        await exportHeatReportToPdf(gear, shapes, exportSettings, exportOptions);
+      }
+    } catch {
+      if (onExportReport && (format === 'PDF' || format === 'PPT')) {
+        await onExportReport(format);
       }
     } finally {
       setExportingFormat(null);
@@ -1485,8 +1528,8 @@ export const HeatTreatmentSection: React.FC<HeatTreatmentSectionProps> = ({
 
   return (
     <div className="space-y-2">
-      {allGears && allGears.length > 0 && onSelectGearId && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 sm:px-3 py-1.5 flex flex-wrap items-center gap-2">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 sm:px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
+        {allGears && allGears.length > 0 && onSelectGearId ? (
           <div className="relative group flex-1 min-w-[220px] max-w-full sm:max-w-[520px] h-10 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/15 rounded-xl px-3.5 transition-all">
             <div className="flex items-center justify-between gap-3 h-full pointer-events-none">
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -1525,8 +1568,80 @@ export const HeatTreatmentSection: React.FC<HeatTreatmentSectionProps> = ({
               ))}
             </select>
           </div>
+        ) : (
+          <div className="flex items-center gap-2.5 min-w-0 flex-1 h-10 px-1">
+            {gear.partNumber && (
+              <>
+                <span className="text-xs sm:text-[13px] font-mono-num font-bold text-slate-600 dark:text-slate-300 shrink-0">
+                  {gear.partNumber}
+                </span>
+                <span aria-hidden="true" className="w-px h-4 bg-slate-200 dark:bg-slate-700 shrink-0" />
+              </>
+            )}
+            <span className="text-base sm:text-[19px] font-extrabold tracking-tight text-slate-900 dark:text-white truncate leading-none">
+              {gear.gearName}
+            </span>
+          </div>
+        )}
+
+        {/* Heat Treatment Part Export Actions (PPT · PDF · EXCEL) */}
+        <div
+          data-export-ignore="true"
+          className="ml-auto flex items-center gap-1.5 shrink-0"
+        >
+          <span className="hidden xl:inline text-[11px] font-semibold text-slate-400 dark:text-slate-500 mr-0.5 whitespace-nowrap">
+            열처리 출력
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              void handleExportFormat('PPT');
+            }}
+            disabled={exportingFormat !== null}
+            title={`${gear.gearName} 열처리 변화량 PPT 출력 (.pptx)`}
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-amber-200/90 dark:border-amber-800/70 bg-amber-50/80 dark:bg-amber-950/40 hover:bg-amber-100/90 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-200 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer disabled:opacity-55"
+          >
+            {exportingFormat === 'PPT' ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+            ) : (
+              <Presentation className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+            )}
+            <span>PPT</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              void handleExportFormat('PDF');
+            }}
+            disabled={exportingFormat !== null}
+            title={`${gear.gearName} 열처리 변화량 PDF 출력 (.pdf)`}
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-rose-200/90 dark:border-rose-800/70 bg-rose-50/80 dark:bg-rose-950/40 hover:bg-rose-100/90 dark:hover:bg-rose-900/50 text-rose-800 dark:text-rose-200 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer disabled:opacity-55"
+          >
+            {exportingFormat === 'PDF' ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+            ) : (
+              <FileText className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0" />
+            )}
+            <span>PDF</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              void handleExportFormat('EXCEL');
+            }}
+            disabled={exportingFormat !== null}
+            title={`${gear.gearName} 열처리 변화량 EXCEL 출력 (.xlsx)`}
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-emerald-200/90 dark:border-emerald-800/70 bg-emerald-50/80 dark:bg-emerald-950/40 hover:bg-emerald-100/90 dark:hover:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer disabled:opacity-55"
+          >
+            {exportingFormat === 'EXCEL' ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+            ) : (
+              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            )}
+            <span>EXCEL</span>
+          </button>
         </div>
-      )}
+      </div>
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl flex flex-col lg:flex-row divide-y lg:divide-y-0 divide-slate-200 dark:divide-slate-800">
       {/* LEFT PANEL: 부품정보 + [출력] + [+오더추가] -> [제품 이미지] + 부품명/부품번호 -> 정사각형 도면 이미지 (폭 조절 가능) */}
       <aside
@@ -1559,7 +1674,7 @@ export const HeatTreatmentSection: React.FC<HeatTreatmentSectionProps> = ({
                   type="button"
                   onClick={() => setExportMenuOpen((prev) => !prev)}
                   disabled={exportingFormat !== null}
-                  title="열처리 변화량 리포트 출력 (PDF / PPT)"
+                  title="열처리 변화량 리포트 출력 (PPT / PDF / EXCEL)"
                   className="inline-flex items-center gap-0.5 px-1.5 py-1 text-[10.5px] font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
                 >
                   {exportingFormat ? (
@@ -1573,8 +1688,18 @@ export const HeatTreatmentSection: React.FC<HeatTreatmentSectionProps> = ({
                 {exportMenuOpen && (
                   <div
                     data-export-ignore="true"
-                    className="absolute right-0 top-full mt-1 w-40 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg py-1 z-40"
+                    className="absolute right-0 top-full mt-1 w-44 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg py-1 z-40"
                   >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void handleExportFormat('PPT');
+                      }}
+                      className="w-full px-2.5 py-1.5 text-left text-[11.5px] font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+                    >
+                      <Presentation className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                      <span>PPT 출력 (.pptx)</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -1588,12 +1713,12 @@ export const HeatTreatmentSection: React.FC<HeatTreatmentSectionProps> = ({
                     <button
                       type="button"
                       onClick={() => {
-                        void handleExportFormat('PPT');
+                        void handleExportFormat('EXCEL');
                       }}
                       className="w-full px-2.5 py-1.5 text-left text-[11.5px] font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
                     >
-                      <Presentation className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                      <span>PPT 출력 (.pptx)</span>
+                      <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <span>EXCEL 출력 (.xlsx)</span>
                     </button>
                   </div>
                 )}
@@ -2445,17 +2570,19 @@ export const HeatTreatmentSection: React.FC<HeatTreatmentSectionProps> = ({
             </div>
 
             {viewTab === 'analysis' ? (
-              <HeatOrderAnalysisView
-                gear={gear}
-                orderGroups={orderGroups}
-                toleranceMm={gear.heatDeltaToleranceMm}
-                toleranceUm={gear.heatDeltaToleranceUm}
-                onJumpToOrder={(key) => {
-                  setViewTab('sheet');
-                  setSelectedOrderKey(key);
-                  window.setTimeout(() => jumpToOrder(key), 40);
-                }}
-              />
+              <div ref={analysisPanelRef} className="flex-1 min-w-0">
+                <HeatOrderAnalysisView
+                  gear={gear}
+                  orderGroups={orderGroups}
+                  toleranceMm={gear.heatDeltaToleranceMm}
+                  toleranceUm={gear.heatDeltaToleranceUm}
+                  onJumpToOrder={(key) => {
+                    setViewTab('sheet');
+                    setSelectedOrderKey(key);
+                    window.setTimeout(() => jumpToOrder(key), 40);
+                  }}
+                />
+              </div>
             ) : (
             /* Multi-Order Side-by-Side Excel Board (2+ orders always visible on desktop) */
             <div

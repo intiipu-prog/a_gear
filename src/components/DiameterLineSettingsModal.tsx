@@ -276,7 +276,7 @@ export const DiameterLineSettingsModal: React.FC<DiameterLineSettingsModalProps>
           <div className="flex items-center gap-2 min-w-0">
             <SlidersHorizontal className="w-4 h-4 text-blue-600 shrink-0" />
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
-              선 설정 (각 경 기준선 · 시뮬레이션 스타일)
+              치수선 스타일 (각 경 기준선 · 시뮬레이션 스타일)
             </h3>
           </div>
           <button

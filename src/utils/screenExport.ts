@@ -416,9 +416,79 @@ export interface ScreenExportOptions {
   fileNamePrefix?: string;
 }
 
+function collectBlockBreakCandidates(
+  target: HTMLElement,
+  sourceCanvasHeight: number
+): number[] {
+  const targetRect = target.getBoundingClientRect();
+  const domHeight = Math.max(1, target.scrollHeight || targetRect.height);
+  const ratio = sourceCanvasHeight / domHeight;
+  const rawPoints = new Set<number>();
+
+  const nodes = target.querySelectorAll<HTMLElement>(
+    '[data-export-block], section, table, tr, .rounded-2xl, .rounded-xl'
+  );
+  nodes.forEach((el) => {
+    const rect = el.getBoundingClientRect();
+    if (rect.height < 16) return;
+    const topPx = Math.round((rect.top - targetRect.top) * ratio);
+    const botPx = Math.round((rect.bottom - targetRect.top) * ratio);
+    if (topPx > 24 && topPx < sourceCanvasHeight - 24) rawPoints.add(topPx);
+    if (botPx > 24 && botPx < sourceCanvasHeight - 24) rawPoints.add(botPx);
+  });
+
+  return Array.from(rawPoints).sort((a, b) => a - b);
+}
+
+function computeSmartPageSlices(
+  sourceHeight: number,
+  maxSliceH: number,
+  pageFit: ExportPageFit,
+  breakCandidates: number[]
+): Array<{ y: number; h: number }> {
+  // Preserve print legibility (~9pt+ equivalent): only fit onto 1 page when auto height fits within 1.15x
+  const useSinglePage =
+    pageFit === 'single' || (pageFit === 'auto' && sourceHeight <= maxSliceH * 1.15);
+
+  if (useSinglePage) {
+    return [{ y: 0, h: sourceHeight }];
+  }
+
+  const slices: Array<{ y: number; h: number }> = [];
+  let cursor = 0;
+
+  while (cursor < sourceHeight) {
+    const remaining = sourceHeight - cursor;
+    // Absorb tiny trailing slivers (<= 14% of page height) to avoid near-empty orphan last pages
+    if (remaining <= maxSliceH * 1.14) {
+      slices.push({ y: cursor, h: remaining });
+      break;
+    }
+
+    const idealEnd = cursor + maxSliceH;
+    const minBreakY = cursor + Math.floor(maxSliceH * 0.56);
+
+    // Find the lowest DOM block/row boundary that fits within [minBreakY, idealEnd]
+    let snappedEnd = idealEnd;
+    for (let i = breakCandidates.length - 1; i >= 0; i -= 1) {
+      const y = breakCandidates[i];
+      if (y <= idealEnd && y >= minBreakY) {
+        snappedEnd = y;
+        break;
+      }
+    }
+
+    const h = Math.max(1, snappedEnd - cursor);
+    slices.push({ y: cursor, h });
+    cursor += h;
+  }
+
+  return slices;
+}
+
 /**
  * Exports the current screen (or target DOM node) directly to PDF (.pdf)
- * in the exact same layout and visual format as shown on screen.
+ * with DOM block-aware page breaks so panels and tables are not sliced mid-row.
  */
 export async function exportScreenToPdf(opts: ScreenExportOptions): Promise<void> {
   const env = getExportEnvironmentSettings();
@@ -443,23 +513,14 @@ export async function exportScreenToPdf(opts: ScreenExportOptions): Promise<void
 
   // Height of one full-width slice in sourceCanvas pixels
   const sliceSrcH = Math.max(1, Math.floor((availH / availW) * sourceCanvas.width));
-
-  const useSinglePage =
-    env.pageFit === 'single' ||
-    (env.pageFit === 'auto' && sourceCanvas.height <= sliceSrcH * 1.38);
-
-  const slices: Array<{ y: number; h: number }> = [];
-  if (useSinglePage) {
-    slices.push({ y: 0, h: sourceCanvas.height });
-  } else {
-    let cursor = 0;
-    while (cursor < sourceCanvas.height) {
-      const remaining = sourceCanvas.height - cursor;
-      const h = Math.min(sliceSrcH, remaining);
-      slices.push({ y: cursor, h });
-      cursor += h;
-    }
-  }
+  const breakCandidates = collectBlockBreakCandidates(target, sourceCanvas.height);
+  const slices = computeSmartPageSlices(
+    sourceCanvas.height,
+    sliceSrcH,
+    env.pageFit,
+    breakCandidates
+  );
+  const useSinglePage = slices.length === 1;
 
   const pdf = new jsPDF({
     orientation,

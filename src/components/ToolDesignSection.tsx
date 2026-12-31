@@ -79,9 +79,9 @@ import {
 export const TOOL_PROCESS_TABS: ToolProcessType[] = ['GENERATING', 'FORM', 'BEVEL_FORM'];
 
 export const TOOL_PROCESS_LABELS: Record<ToolProcessType, string> = {
-  GENERATING: 'GENERATING',
-  FORM: 'FORM',
-  BEVEL_FORM: 'BEVEL',
+  GENERATING: '치절(호브)',
+  FORM: '성형(FORM)',
+  BEVEL_FORM: '베벨(BEVEL)',
 };
 
 const TOOL_PROCESS_CODE_PREFIX: Record<ToolProcessType, string> = {

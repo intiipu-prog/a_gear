@@ -1,5 +1,7 @@
 export type MainMenuKey = 'BASIC' | 'MFG' | 'SIM' | 'REF' | 'SET';
 
+export type NavGroupKey = 'WORK' | 'DOCS' | 'EXPORT' | 'SETTINGS';
+
 export type MfgSubTab = 'drawing' | 'production';
 
 export type SimSubTab = 'summary' | 'parts' | 'design' | 'tool' | 'heat' | 'comp';
@@ -7,6 +9,15 @@ export type SimSubTab = 'summary' | 'parts' | 'design' | 'tool' | 'heat' | 'comp
 export type RefSubTab = 'class' | 'standard';
 
 export type SetSubTab =
+  | 'screen-export'
+  | 'export'
+  | 'data'
+  | 'github'
+  | 'master'
+  | 'display'
+  | 'password'
+  | 'account'
+  // Legacy fine-grained keys (mapped under master / display)
   | 'projects'
   | 'modules'
   | 'parts'
@@ -14,11 +25,7 @@ export type SetSubTab =
   | 'shapes'
   | 'color'
   | 'ci'
-  | 'slides'
-  | 'export'
-  | 'data'
-  | 'github'
-  | 'password';
+  | 'slides';
 
 export type GearDiameterLineKey =
   | 'pcd'

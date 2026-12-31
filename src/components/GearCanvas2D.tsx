@@ -429,7 +429,7 @@ export const GearCanvas2D: React.FC<GearCanvas2DProps> = ({
             className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
             <SlidersHorizontal className="w-3 h-3 text-blue-600" />
-            <span>선 설정</span>
+            <span>치수선 스타일</span>
           </button>
         )}
       </div>

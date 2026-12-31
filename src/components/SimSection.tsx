@@ -155,10 +155,11 @@ interface SimSectionProps {
 const GEAR_TYPES: GearType[] = ['인볼루트', '스플라인(EX)', '스플라인(IN)', '베벨기어'];
 
 const SIM_TABS: Array<{ key: SimSubTab; label: string }> = [
-  { key: 'parts', label: '부품 · 기어 리스트' },
-  { key: 'design', label: '기어설계' },
-  { key: 'tool', label: '공구설계' },
-  { key: 'heat', label: '열처리 변화량' },
+  { key: 'parts', label: '부품 목록' },
+  { key: 'design', label: '기어 설계' },
+  { key: 'tool', label: '공구 설계' },
+  { key: 'heat', label: '열처리 변형' },
+  { key: 'comp', label: '가공 보정' },
 ];
 
 export const SimSection: React.FC<SimSectionProps> = ({
@@ -195,16 +196,12 @@ export const SimSection: React.FC<SimSectionProps> = ({
   const [confirmDeleteGear, setConfirmDeleteGear] = useState<GearPart | null>(null);
   const [copyNotice, setCopyNotice] = useState<string | null>(null);
   const [noticeTone, setNoticeTone] = useState<'success' | 'error'>('success');
-  const [savingNow, setSavingNow] = useState(false);
-  const [justSaved, setJustSaved] = useState(false);
-  const [jsonMenuOpen, setJsonMenuOpen] = useState(false);
   const [isJsonDragOver, setIsJsonDragOver] = useState(false);
   const [pendingJsonImport, setPendingJsonImport] = useState<{
     fileName: string;
     payload: ParsedModelingJsonImport;
     targetGearId?: string;
   } | null>(null);
-  const jsonMenuRef = useRef<HTMLDivElement | null>(null);
   const jsonFileInputRef = useRef<HTMLInputElement | null>(null);
   const jsonImportTargetRef = useRef<string | undefined>(undefined);
   const jsonDragCounterRef = useRef(0);
@@ -289,12 +286,10 @@ export const SimSection: React.FC<SimSectionProps> = ({
     return () => window.clearTimeout(timer);
   }, [copyNotice]);
 
-  // Redirect legacy 'summary' tab to unified 'parts' tab
+  // Redirect legacy 'summary' tab to unified 'parts' tab (comp is a first-class tab)
   useEffect(() => {
     if (simTab === 'summary') {
       onChangeSimTab('parts');
-    } else if (simTab === 'comp') {
-      onChangeSimTab('design');
     }
   }, [simTab, onChangeSimTab]);
 
@@ -615,60 +610,7 @@ export const SimSection: React.FC<SimSectionProps> = ({
     setCopyNotice('부품 내 기어가 삭제되었습니다.');
   };
 
-  const handleManualSave = async () => {
-    if (!onSaveNow || savingNow) return;
-    setSavingNow(true);
-    try {
-      const res = await onSaveNow();
-      setNoticeTone(res.ok ? 'success' : 'error');
-      setCopyNotice(res.message);
-      if (res.ok) {
-        setJustSaved(true);
-        window.setTimeout(() => setJustSaved(false), 1800);
-      }
-    } catch (err) {
-      setNoticeTone('error');
-      setCopyNotice(err instanceof Error ? err.message : '저장 중 오류가 발생했습니다.');
-    } finally {
-      setSavingNow(false);
-    }
-  };
-
-  useEffect(() => {
-    if (!jsonMenuOpen) return;
-    const handlePointerDown = (e: MouseEvent) => {
-      if (jsonMenuRef.current && !jsonMenuRef.current.contains(e.target as Node)) {
-        setJsonMenuOpen(false);
-      }
-    };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setJsonMenuOpen(false);
-    };
-    document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [jsonMenuOpen]);
-
-  const handleModelingJsonExportClick = () => {
-    setJsonMenuOpen(false);
-    if (!onExportModelingJson) return;
-    try {
-      const res = onExportModelingJson();
-      setNoticeTone(res.ok ? 'success' : 'error');
-      setCopyNotice(res.message);
-    } catch (err) {
-      setNoticeTone('error');
-      setCopyNotice(
-        err instanceof Error ? err.message : '모델링 JSON 내보내기 중 오류가 발생했습니다.'
-      );
-    }
-  };
-
   const handlePartJsonExportClick = (gearId: string) => {
-    setJsonMenuOpen(false);
     if (!onExportPartJson) return;
     try {
       const res = onExportPartJson(gearId);
@@ -683,13 +625,11 @@ export const SimSection: React.FC<SimSectionProps> = ({
   };
 
   const triggerJsonFilePicker = (targetGearId?: string) => {
-    setJsonMenuOpen(false);
     jsonImportTargetRef.current = targetGearId;
     jsonFileInputRef.current?.click();
   };
 
   const processJsonFile = (file: File, targetGearId?: string) => {
-    setJsonMenuOpen(false);
     const reader = new FileReader();
     reader.onload = () => {
       const raw = String(reader.result ?? '');
@@ -811,21 +751,21 @@ export const SimSection: React.FC<SimSectionProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2.5 min-w-0">
             <h1 className="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0">
-              모델링 (DEMONSTRATION)
+              작업
             </h1>
 
             <span className="agear-sidebar-active-label items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0">
               <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">/</span>
               <span className="text-slate-800 dark:text-slate-100">
                 {SIM_TABS.find((t) => t.key === (simTab === 'summary' ? 'parts' : simTab))?.label ??
-                  '부품 · 기어 리스트'}
+                  '부품 목록'}
               </span>
             </span>
 
             <div
               role="tablist"
-              aria-label="MODEL 하위 탭"
-              className="agear-sidebar-dup-tabs inline-flex items-center gap-0.5 p-0.5 bg-[#F4F7FA] dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-x-auto no-scrollbar max-w-full"
+              aria-label="작업 하위 탭"
+              className="agear-sidebar-dup-tabs inline-flex flex-wrap items-center gap-0.5 p-0.5 bg-[#F4F7FA] dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg max-w-full"
             >
               {SIM_TABS.map((t) => {
                 const active = simTab === t.key || (simTab === 'summary' && t.key === 'parts');
@@ -837,7 +777,7 @@ export const SimSection: React.FC<SimSectionProps> = ({
                     aria-selected={active}
                     onClick={() => onChangeSimTab(t.key)}
                     style={active ? { backgroundColor: 'var(--agear-accent)' } : undefined}
-                    className={`px-3 py-1.5 sm:py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`px-3 py-1.5 text-[12.5px] font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       active
                         ? 'text-white shadow-xs'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
@@ -850,9 +790,16 @@ export const SimSection: React.FC<SimSectionProps> = ({
             </div>
           </div>
 
-          {/* Row 2 (Inline on wide desktop, clean bar below on compact widths): Action Controls */}
+          {/* Row 2: Clean Part Action Controls (no duplicate Save / .json buttons) */}
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full xl:w-auto xl:justify-end">
-            <div className="flex items-center gap-1 w-full sm:w-auto">
+            <input
+              ref={jsonFileInputRef}
+              type="file"
+              accept=".json,application/json"
+              onChange={handleModelingJsonFileChange}
+              className="hidden"
+            />
+            <div className="flex items-center gap-1.5 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() =>
@@ -864,205 +811,29 @@ export const SimSection: React.FC<SimSectionProps> = ({
                     setNewInitialGears([{ label: '기어 1', gearType: '인볼루트' }]);
                     setNewIOInfo({});
                     setAddModalOpen(true);
-                  }, '새 부품을 추가하려면 비밀번호를 입력하세요.')
+                  }, '새 부품을 추가하려면 편집 잠금을 해제하세요.')
                 }
                 style={{ backgroundColor: 'var(--agear-accent)' }}
-                className="shrink-0 inline-flex items-center justify-center gap-1 h-8 sm:h-7 px-2 sm:px-2.5 text-[11px] sm:text-xs font-semibold text-white rounded-lg hover:opacity-90 whitespace-nowrap cursor-pointer"
+                className="shrink-0 inline-flex items-center justify-center gap-1 h-8 px-2.5 text-xs font-semibold text-white rounded-lg hover:opacity-90 whitespace-nowrap cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5 shrink-0" />
-                <span className="sm:hidden">추가</span>
-                <span className="hidden sm:inline">부품추가</span>
+                <span>부품 추가</span>
               </button>
 
-              <div className="inline-flex items-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg divide-x divide-slate-200 dark:divide-slate-700 flex-1 min-w-0 sm:flex-none">
-                <button
-                  type="button"
-                  disabled={!selectedGear}
-                  onClick={() =>
-                    requireUnlock(() => {
-                      if (selectedGear) openEditGearModal(selectedGear);
-                    }, '부품 정보를 수정하려면 비밀번호를 입력하세요.')
-                  }
-                  title={selectedGear ? `${selectedGear.gearName} 기본 정보 수정` : '수정할 기어를 선택하세요'}
-                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1 h-8 sm:h-7 px-1.5 sm:px-2.5 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 whitespace-nowrap rounded-l-lg cursor-pointer"
-                >
-                  <Pencil className="w-3 h-3 shrink-0" />
-                  <span className="sm:hidden">수정</span>
-                  <span className="hidden sm:inline">정보수정</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={!onSaveNow || savingNow}
-                  onClick={() => void handleManualSave()}
-                  title="현재 설계 제원 및 변경 사항을 즉시 저장"
-                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1 h-8 sm:h-7 px-1.5 sm:px-2.5 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap cursor-pointer"
-                >
-                  {savingNow ? (
-                    <Loader2 className="w-3 h-3 animate-spin shrink-0" />
-                  ) : justSaved ? (
-                    <Check className="w-3 h-3 shrink-0 text-emerald-600" />
-                  ) : (
-                    <Save className="w-3 h-3 shrink-0" />
-                  )}
-                  <span>{savingNow ? '저장중' : justSaved ? '저장됨' : '저장'}</span>
-                </button>
-
-                {(onExportModelingJson || onExportPartJson || onImportModelingJson) && (
-                  <div ref={jsonMenuRef} className="relative flex-1 sm:flex-none">
-                    <input
-                      ref={jsonFileInputRef}
-                      type="file"
-                      accept=".json,application/json"
-                      onChange={handleModelingJsonFileChange}
-                      className="hidden"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setJsonMenuOpen((prev) => !prev)}
-                      title="부품별 및 전체 모델링 .json 읽기 · 내보내기"
-                      aria-expanded={jsonMenuOpen}
-                      aria-haspopup="menu"
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-0.5 sm:gap-1 h-8 sm:h-7 px-1.5 sm:px-2.5 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap rounded-r-lg cursor-pointer"
-                    >
-                      <FileJson className="w-3 h-3 shrink-0" />
-                      <span>.json</span>
-                      <ChevronDown className="w-2.5 h-2.5 shrink-0 opacity-70" />
-                    </button>
-
-                    {jsonMenuOpen && (
-                      <div
-                        role="menu"
-                        className="absolute right-0 top-full mt-1.5 z-50 w-60 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg py-1.5"
-                      >
-                        {selectedGear && (onExportPartJson || onImportModelingJson) && (
-                          <>
-                            <div className="px-3 pt-1 pb-1 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wide truncate">
-                              선택 부품 · {selectedGear.gearName}
-                            </div>
-                            {onExportPartJson && (
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => handlePartJsonExportClick(selectedGear.id)}
-                                className="w-full px-3 py-1.5 text-left hover:bg-slate-100 dark:hover:bg-slate-800 flex items-start gap-2.5 transition-colors cursor-pointer"
-                              >
-                                <Download className="w-3.5 h-3.5 mt-0.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                                <div className="min-w-0">
-                                  <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-                                    현재 부품 .json 내보내기
-                                  </div>
-                                  <div className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
-                                    {selectedGear.partNumber
-                                      ? `[${selectedGear.partNumber}] `
-                                      : ''}
-                                    {selectedGear.gearName} 단독 저장
-                                  </div>
-                                </div>
-                              </button>
-                            )}
-                            {onImportModelingJson && (
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => triggerJsonFilePicker(selectedGear.id)}
-                                className="w-full px-3 py-1.5 text-left hover:bg-slate-100 dark:hover:bg-slate-800 flex items-start gap-2.5 transition-colors cursor-pointer"
-                              >
-                                <Upload className="w-3.5 h-3.5 mt-0.5 text-blue-600 dark:text-blue-400 shrink-0" />
-                                <div className="min-w-0">
-                                  <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-                                    부품 .json 가져오기
-                                  </div>
-                                  <div className="text-[10.5px] text-slate-500 dark:text-slate-400">
-                                    현재 부품 덮어쓰기 또는 새 부품 추가
-                                  </div>
-                                </div>
-                              </button>
-                            )}
-                            <div className="my-1.5 border-t border-slate-100 dark:border-slate-800" />
-                          </>
-                        )}
-
-                        <div className="px-3 pt-0.5 pb-1 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wide">
-                          전체 모델링 ({gears.length}개 부품)
-                        </div>
-                        {onImportModelingJson && (
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => triggerJsonFilePicker(undefined)}
-                            className="w-full px-3 py-1.5 text-left hover:bg-slate-100 dark:hover:bg-slate-800 flex items-start gap-2.5 transition-colors cursor-pointer"
-                          >
-                            <Upload className="w-3.5 h-3.5 mt-0.5 text-blue-600 dark:text-blue-400 shrink-0" />
-                            <div className="min-w-0">
-                              <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-                                전체 .json 읽기
-                              </div>
-                              <div className="text-[10.5px] text-slate-500 dark:text-slate-400">
-                                부품 · 모델링 · 백업 JSON 불러오기
-                              </div>
-                            </div>
-                          </button>
-                        )}
-
-                        {onExportModelingJson && (
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={handleModelingJsonExportClick}
-                            className="w-full px-3 py-1.5 text-left hover:bg-slate-100 dark:hover:bg-slate-800 flex items-start gap-2.5 transition-colors cursor-pointer"
-                          >
-                            <Download className="w-3.5 h-3.5 mt-0.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                            <div className="min-w-0">
-                              <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-                                전체 .json 내보내기
-                              </div>
-                              <div className="text-[10.5px] text-slate-500 dark:text-slate-400">
-                                전체 모델링 데이터 파일 저장
-                              </div>
-                            </div>
-                          </button>
-                        )}
-
-                        {onImportModelingJson && (
-                          <div
-                            onClick={() => triggerJsonFilePicker(selectedGear?.id)}
-                            onDragOver={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              e.dataTransfer.dropEffect = 'copy';
-                            }}
-                            onDrop={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              jsonDragCounterRef.current = 0;
-                              setIsJsonDragOver(false);
-                              const file = Array.from(e.dataTransfer.files || []).find(
-                                (f) =>
-                                  f.name.toLowerCase().endsWith('.json') ||
-                                  f.type === 'application/json'
-                              );
-                              if (file) processJsonFile(file, selectedGear?.id);
-                            }}
-                            className="mx-2.5 mt-1.5 px-2.5 py-2 rounded-md border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-950/60 hover:border-blue-400 dark:hover:border-sky-500 text-center cursor-pointer transition-colors"
-                          >
-                            <div className="text-[10.5px] font-semibold text-slate-600 dark:text-slate-300">
-                              .json 파일 드래그 &amp; 드롭
-                            </div>
-                            <div className="text-[9.5px] text-slate-400 dark:text-slate-500">
-                              화면 아무 곳에나 놓아도 불러옵니다
-                            </div>
-                          </div>
-                        )}
-
-                        <div className="mt-1 pt-1.5 px-3 border-t border-slate-100 dark:border-slate-800 text-[10px] text-slate-400 dark:text-slate-500">
-                          부품별 · 단독 HTML ↔ 메인 앱 호환
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
+              <button
+                type="button"
+                disabled={!selectedGear}
+                onClick={() =>
+                  requireUnlock(() => {
+                    if (selectedGear) openEditGearModal(selectedGear);
+                  }, '부품 정보를 수정하려면 편집 잠금을 해제하세요.')
+                }
+                title={selectedGear ? `${selectedGear.gearName} 기본 정보 수정` : '수정할 기어를 선택하세요'}
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1 h-8 px-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 whitespace-nowrap cursor-pointer"
+              >
+                <Pencil className="w-3.5 h-3.5 shrink-0" />
+                <span>정보 수정</span>
+              </button>
 
               <button
                 type="button"
@@ -1070,12 +841,12 @@ export const SimSection: React.FC<SimSectionProps> = ({
                 onClick={() =>
                   requireUnlock(
                     () => setDeleteModalOpen(true),
-                    '부품을 삭제하려면 비밀번호를 입력하세요.'
+                    '부품을 삭제하려면 편집 잠금을 해제하세요.'
                   )
                 }
-                className="inline-flex items-center justify-center gap-1 h-8 sm:h-7 px-2 sm:px-2.5 text-[11px] sm:text-xs font-semibold text-rose-600 dark:text-rose-400 bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 disabled:opacity-40 whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1 h-8 px-2.5 text-xs font-semibold text-rose-600 dark:text-rose-400 bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 disabled:opacity-40 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Trash2 className="w-3 h-3 shrink-0" />
+                <Trash2 className="w-3.5 h-3.5 shrink-0" />
                 <span>삭제</span>
               </button>
             </div>
@@ -1550,6 +1321,7 @@ export const SimSection: React.FC<SimSectionProps> = ({
           allGears={reviewGears}
           onSelectGearId={onSelectGearId}
           shapes={shapes}
+          accentColor={accentColor}
           pinStyleSettings={pinStyleSettings}
           onOpenPinStyleSettings={onOpenPinStyleSettings}
           onUpdateGear={onUpdateGear}
@@ -3580,12 +3352,33 @@ const GearDesignPanel: React.FC<{
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [scanModalOpen, setScanModalOpen] = useState(false);
   const [compareModalOpen, setCompareModalOpen] = useState(false);
+  const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
+  const toolsMenuRef = useRef<HTMLDivElement | null>(null);
+  const [designViewMode, setDesignViewMode] = useState<'input' | 'viewport' | 'all'>('input');
   const [focusedFeatures, setFocusedFeatures] = useState<GearFeatureFocusKey[]>([]);
   const [reviewValues, setReviewValues] = useState<ProcessReviewLinkedResult | null>(null);
   const [activeReviewField, setActiveReviewField] = useState<ProcessReviewField | null>(null);
   const [bevelReviewThickness, setBevelReviewThickness] = useState<number | null>(null);
   const [bevelReviewDepth, setBevelReviewDepth] = useState<number | null>(null);
   const [processSimActive, setProcessSimActive] = useState(false);
+
+  useEffect(() => {
+    if (!toolsMenuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (toolsMenuRef.current && !toolsMenuRef.current.contains(e.target as Node)) {
+        setToolsMenuOpen(false);
+      }
+    };
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setToolsMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onEsc);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onEsc);
+    };
+  }, [toolsMenuOpen]);
 
   // Sync 공정검토 baseline whenever selected gear or its calculated metrics change
   useEffect(() => {
@@ -4079,9 +3872,56 @@ const GearDesignPanel: React.FC<{
   const gearRatio = mateTeethSafe / Math.max(1, specs.teeth);
 
   return (
-    <div className="space-y-2.5" data-excel-scope="gear-design">
-      {/* Top Half: 하나의 통합 캔버스 보드 (Bevel 전용 vs 원통기어 4열 구성) */}
-      {gear.gearType === '베벨기어' ? (
+    <div className="space-y-3" data-excel-scope="gear-design">
+      {/* Sub-View Switcher: 치수 입력 / 결과 보기(2D·3D) / 전체 보기 — relieves first-screen crowding (B4) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2">
+        <div
+          role="tablist"
+          aria-label="기어 설계 보기 전환"
+          className="inline-flex items-center gap-1 p-0.5 bg-slate-100 dark:bg-slate-800/80 rounded-lg"
+        >
+          {(
+            [
+              { key: 'input', label: '치수 입력' },
+              { key: 'viewport', label: '결과 보기 (2D · 3D)' },
+              { key: 'all', label: '전체 함께 보기' },
+            ] as const
+          ).map((mode) => {
+            const active = designViewMode === mode.key;
+            return (
+              <button
+                key={mode.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setDesignViewMode(mode.key)}
+                style={active ? { backgroundColor: 'var(--agear-accent)' } : undefined}
+                className={`px-3 py-1.5 text-[12.5px] font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                  active
+                    ? 'text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {mode.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <span className="font-mono-num">
+            P.C.D <strong className="text-slate-800 dark:text-slate-100">{metrics.pitchDiameter.toFixed(3)}</strong>
+          </span>
+          <span className="text-slate-300 dark:text-slate-700">|</span>
+          <span className="font-mono-num">
+            OPD <strong className="text-slate-800 dark:text-slate-100">{metrics.overPinMeasurement.toFixed(3)}</strong>
+          </span>
+        </div>
+      </div>
+
+      {/* Top Half: 치수 입력 보드 (shown in 'input' and 'all') */}
+      {designViewMode !== 'viewport' && (
+        gear.gearType === '베벨기어' ? (
         <BevelGearDesignGrid
           gear={gear}
           specs={specs}
@@ -4110,44 +3950,73 @@ const GearDesignPanel: React.FC<{
           }}
         />
       ) : (
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-[0_2px_10px_rgba(15,23,42,0.05)] dark:shadow-[0_2px_12px_rgba(0,0,0,0.28)] overflow-hidden">
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(0,0.96fr)_minmax(0,1.26fr)_minmax(0,0.89fr)_minmax(0,0.89fr)] items-stretch">
-        {/* Col 1: 기어종류 + 기본 정보 (2열 수평 배열) */}
-        <div className="flex flex-col min-w-0 border-b xl:border-b-0 md:border-r border-slate-200/80 dark:border-slate-800">
-          {/* Section 1-1: 기어종류 */}
-          <div className="p-3 pb-2.5 border-b border-slate-200/80 dark:border-slate-800">
-            <div className="flex flex-wrap items-center justify-between gap-1 mb-1.5">
-              <h3 className="text-[12.5px] font-bold text-slate-900 dark:text-slate-100 shrink-0">
+      <div
+        data-export-block="gear-spec-board"
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-[0_2px_10px_rgba(15,23,42,0.05)] dark:shadow-[0_2px_12px_rgba(0,0,0,0.28)] overflow-hidden"
+      >
+      <div className="grid grid-cols-1 xl:grid-cols-2 2xl:grid-cols-[minmax(0,0.98fr)_minmax(0,1.24fr)_minmax(0,0.89fr)_minmax(0,0.89fr)] items-stretch">
+        {/* Col 1: 기어종류 + 기본 정보 */}
+        <div className="flex flex-col min-w-0 border-b 2xl:border-b-0 xl:border-r border-slate-200/80 dark:border-slate-800">
+          {/* Section 1-1: 기어종류 + Single [도구 ▾] Dropdown */}
+          <div className="p-3.5 pb-3 border-b border-slate-200/80 dark:border-slate-800">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <h3 className="text-[13px] font-bold text-slate-900 dark:text-slate-100 shrink-0">
                 기어종류
               </h3>
-              <div className="flex flex-wrap items-center gap-1">
+              <div className="relative" ref={toolsMenuRef}>
                 <button
                   type="button"
-                  onClick={() => setCompareModalOpen(true)}
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10.5px] font-semibold rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-300 cursor-pointer"
-                  title="상대방 기어와 겹쳐서 치형·크기·맞물림 비교"
+                  onClick={() => setToolsMenuOpen((v) => !v)}
+                  aria-expanded={toolsMenuOpen}
+                  aria-haspopup="menu"
+                  className="inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-300 cursor-pointer"
                 >
-                  <GitCompareArrows className="w-3 h-3" style={{ color: 'var(--agear-accent)' }} />
-                  <span>기어 비교</span>
+                  <span>도구</span>
+                  <ChevronDown className="w-3.5 h-3.5 opacity-75" />
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setScanModalOpen(true)}
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10.5px] font-semibold rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-300 cursor-pointer"
-                  title="도면/제원표 이미지 붙여넣기(Ctrl+V) OCR 자동 스캔"
-                >
-                  <ScanLine className="w-3 h-3" style={{ color: 'var(--agear-accent)' }} />
-                  <span>재원 스캔</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setImportModalOpen(true)}
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10.5px] font-semibold rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-300 cursor-pointer"
-                  title="엑셀, 스프레드시트, 텍스트 일괄 입력"
-                >
-                  <FileSpreadsheet className="w-3 h-3" style={{ color: 'var(--agear-accent)' }} />
-                  <span>엑셀·텍스트</span>
-                </button>
+                {toolsMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 mt-1.5 w-52 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl py-1 z-40"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setToolsMenuOpen(false);
+                        setCompareModalOpen(true);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                    >
+                      <GitCompareArrows className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--agear-accent)' }} />
+                      <span>기어 비교</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setToolsMenuOpen(false);
+                        setScanModalOpen(true);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                    >
+                      <ScanLine className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--agear-accent)' }} />
+                      <span>재원 스캔</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setToolsMenuOpen(false);
+                        setImportModalOpen(true);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                    >
+                      <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--agear-accent)' }} />
+                      <span>일괄 입력(엑셀·텍스트)</span>
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
@@ -4172,7 +4041,7 @@ const GearDesignPanel: React.FC<{
                           }
                         : undefined
                     }
-                    className={`py-2 sm:py-1 px-1.5 text-xs sm:text-[11px] font-semibold rounded border transition-colors truncate ${
+                    className={`py-2 px-2 text-xs font-semibold rounded-lg border transition-colors truncate ${
                       isCurrentType
                         ? 'text-white cursor-default'
                         : 'bg-slate-50 dark:bg-slate-900/40 text-slate-400/80 dark:text-slate-600 border-slate-200/80 dark:border-slate-800/70 opacity-60 cursor-not-allowed'
@@ -4185,23 +4054,24 @@ const GearDesignPanel: React.FC<{
             </div>
           </div>
 
-          {/* Section 1-2: 기본 정보 (2열 × 6행, 항목-값 수평 배치) */}
-          <div className="p-3 pt-2.5 flex-1 flex flex-col justify-between space-y-2">
+          {/* Section 1-2: 기본 정보 */}
+          <div className="p-3.5 pt-3 flex-1 flex flex-col justify-between space-y-2.5">
             <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <h3 className="text-[12.5px] font-bold text-slate-900 dark:text-slate-100">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-[13px] font-bold text-slate-900 dark:text-slate-100">
                   기본 정보
                 </h3>
-                <span className="text-[10.5px] font-mono text-slate-400">mm / ° · ↑↓ 이동</span>
+                <span className="text-[11.5px] font-mono text-slate-400">mm / ° · ↑↓ 이동</span>
               </div>
 
-              <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
-                <div className="grid grid-cols-2 gap-px bg-slate-200 dark:bg-slate-800">
+              <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-visible">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-slate-200 dark:bg-slate-800 rounded-lg overflow-visible">
                   <BasicSpecCell label="모듈(m)" title="모듈 (m, mm · 소수점 4자리) — D.P와 상호 연동">
                     <BasicNumInput
                       value={specs.module}
                       step={0.05}
                       min={0.2}
+                      max={50}
                       decimals={4}
                       flush
                       excelCell={{ grid: 'basic', row: 0, col: 0 }}
@@ -4215,6 +4085,7 @@ const GearDesignPanel: React.FC<{
                       value={metrics.diametralPitch}
                       step={0.5}
                       min={0.5}
+                      max={200}
                       flush
                       excelCell={{ grid: 'basic', row: 0, col: 1 }}
                       onChange={(v) => {
@@ -4227,6 +4098,7 @@ const GearDesignPanel: React.FC<{
                       value={specs.teeth}
                       step={1}
                       min={6}
+                      max={1000}
                       integer
                       flush
                       excelCell={{ grid: 'basic', row: 1, col: 0 }}
@@ -4256,7 +4128,7 @@ const GearDesignPanel: React.FC<{
                         onChange={(v) => updateSpec('helixAngle', v)}
                       />
                     ) : (
-                      <div className="w-full h-full min-h-[25px] flex items-center justify-end px-1.5 text-[11px] font-mono-num bg-slate-100/80 dark:bg-slate-800/50 text-slate-400">
+                      <div className="w-full h-full min-h-[32px] flex items-center justify-end px-2 text-[12.5px] font-mono-num bg-slate-100/80 dark:bg-slate-800/50 text-slate-400">
                         0
                       </div>
                     )}
@@ -4265,6 +4137,8 @@ const GearDesignPanel: React.FC<{
                     <BasicNumInput
                       value={specs.profileShift}
                       step={0.05}
+                      min={-2}
+                      max={2}
                       flush
                       excelCell={{ grid: 'basic', row: 2, col: 1 }}
                       onChange={(v) => updateSpec('profileShift', v)}
@@ -4277,7 +4151,7 @@ const GearDesignPanel: React.FC<{
                     isFocused={focusedFeatures.includes('pcd')}
                     onClickLabel={() => toggleFocusFeature('pcd')}
                   >
-                    <div className="w-full h-full min-h-[25px] flex items-center justify-end px-1.5 text-[11px] font-mono-num font-semibold bg-slate-100/80 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100">
+                    <div className="w-full h-full min-h-[32px] flex items-center justify-end px-2 text-[12.5px] font-mono-num font-semibold bg-slate-100/80 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100">
                       {metrics.pitchDiameter.toFixed(3)}
                     </div>
                   </BasicSpecCell>
@@ -4288,7 +4162,7 @@ const GearDesignPanel: React.FC<{
                     isFocused={focusedFeatures.includes('bcd')}
                     onClickLabel={() => toggleFocusFeature('bcd')}
                   >
-                    <div className="w-full h-full min-h-[25px] flex items-center justify-end px-1.5 text-[11px] font-mono-num font-semibold bg-slate-100/80 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100">
+                    <div className="w-full h-full min-h-[32px] flex items-center justify-end px-2 text-[12.5px] font-mono-num font-semibold bg-slate-100/80 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100">
                       {metrics.baseDiameter.toFixed(3)}
                     </div>
                   </BasicSpecCell>
@@ -4297,6 +4171,7 @@ const GearDesignPanel: React.FC<{
                       value={specs.faceWidth}
                       step={1}
                       min={1}
+                      max={2000}
                       flush
                       excelCell={{ grid: 'basic', row: 4, col: 0 }}
                       onChange={(v) => updateSpec('faceWidth', v)}
@@ -4310,6 +4185,7 @@ const GearDesignPanel: React.FC<{
                       value={specs.boreDiameter}
                       step={1}
                       min={0}
+                      max={5000}
                       flush
                       excelCell={{ grid: 'basic', row: 4, col: 1 }}
                       onChange={(v) => updateSpec('boreDiameter', v)}
@@ -4344,6 +4220,7 @@ const GearDesignPanel: React.FC<{
                       value={specs.backlash}
                       step={0.01}
                       min={0}
+                      max={10}
                       flush
                       excelCell={{ grid: 'basic', row: 5, col: 1 }}
                       onChange={(v) => updateSpec('backlash', v)}
@@ -4415,34 +4292,25 @@ const GearDesignPanel: React.FC<{
         </div>
 
         {/* Col 2: 치형 세부 (기준값 | 공차 min-max | 중간값 계산) */}
-        <div className="p-3 flex flex-col justify-between min-w-0 border-b xl:border-b-0 xl:border-r border-slate-200/80 dark:border-slate-800">
+        <div className="p-3.5 flex flex-col justify-between min-w-0 border-b 2xl:border-b-0 2xl:border-r border-slate-200/80 dark:border-slate-800">
           <div>
-            <div className="flex items-center justify-between gap-1 mb-1.5">
+            <div className="flex items-center justify-between gap-1 mb-2">
               <div className="flex items-center gap-1 min-w-0">
-                <h3 className="text-[12.5px] font-bold text-slate-900 dark:text-slate-100 shrink-0">
+                <h3 className="text-[13px] font-bold text-slate-900 dark:text-slate-100 shrink-0">
                   치형 세부
                 </h3>
                 {fineTuneCount > 0 && (
-                  <span className="text-[10.5px] font-mono font-semibold truncate" style={{ color: 'var(--agear-accent)' }}>
+                  <span className="text-xs font-mono font-semibold truncate" style={{ color: 'var(--agear-accent)' }}>
                     ({fineTuneCount})
                   </span>
                 )}
               </div>
               <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setImportModalOpen(true)}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 text-[10.5px] font-semibold rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
-                  title="엑셀·스프레드시트·텍스트 붙여넣기"
-                >
-                  <FileSpreadsheet className="w-3 h-3" style={{ color: 'var(--agear-accent)' }} />
-                  <span>데이터 입력</span>
-                </button>
                 {fineTuneCount > 0 && (
                   <button
                     type="button"
                     onClick={handleResetFineTune}
-                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10.5px] font-medium rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-300 hover:text-rose-600 hover:border-rose-300 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-300 hover:text-rose-600 hover:border-rose-300 cursor-pointer"
                     title="모든 치형 세부 및 공차 초기화"
                   >
                     <RotateCcw className="w-3 h-3" />
@@ -4453,7 +4321,7 @@ const GearDesignPanel: React.FC<{
             </div>
 
             <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg">
-              <table className="w-full table-fixed text-[11px] border-collapse">
+              <table className="w-full min-w-[380px] table-fixed text-[12.5px] border-collapse">
                 <colgroup>
                   <col className="w-[29%]" />
                   <col className="w-[21%]" />
@@ -4462,10 +4330,10 @@ const GearDesignPanel: React.FC<{
                   <col className="w-[21%]" />
                 </colgroup>
                 <thead>
-                  <tr className="agear-sheet-thead text-[10px] font-semibold">
-                    <th className="py-1.5 px-1 text-center border-r border-white/15">치형 세부</th>
-                    <th className="py-1.5 px-1 text-center border-r border-white/15">기준값</th>
-                    <th colSpan={2} className="py-1.5 px-1 text-center border-r border-white/15">
+                  <tr className="agear-sheet-thead text-[11.5px] font-semibold">
+                    <th className="py-2 px-1.5 text-center border-r border-white/15">치형 세부</th>
+                    <th className="py-2 px-1.5 text-center border-r border-white/15">기준값</th>
+                    <th colSpan={2} className="py-2 px-1.5 text-center border-r border-white/15">
                       공차(min-max)
                     </th>
                     <th className="py-1.5 px-1 text-center">중간값</th>
@@ -4690,28 +4558,28 @@ const GearDesignPanel: React.FC<{
         </div>
 
         {/* Col 3: 전위량 상세 (치수, inch 계산 + 상대 기어 참조) */}
-        <div className="p-3 flex flex-col justify-between space-y-2 min-w-0 border-b md:border-b-0 md:border-r border-slate-200/80 dark:border-slate-800">
-          <div className="space-y-2">
+        <div className="p-3.5 flex flex-col justify-between space-y-2.5 min-w-0 border-b xl:border-b-0 xl:border-r border-slate-200/80 dark:border-slate-800">
+          <div className="space-y-2.5">
             <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <h3 className="text-[12.5px] font-bold text-slate-900 dark:text-slate-100">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-[13px] font-bold text-slate-900 dark:text-slate-100">
                   전위량 상세
                 </h3>
-                <span className="text-[10.5px] font-mono text-slate-400">mm / inch</span>
+                <span className="text-[11.5px] font-mono text-slate-400">mm / inch</span>
               </div>
 
               <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
-                <table className="w-full table-fixed text-[11px] border-collapse">
+                <table className="w-full table-fixed text-[12.5px] border-collapse">
                   <colgroup>
                     <col className="w-[43%]" />
                     <col className="w-[28.5%]" />
                     <col className="w-[28.5%]" />
                   </colgroup>
                   <thead>
-                    <tr className="agear-sheet-thead text-[10px] font-semibold">
-                      <th className="py-1.5 px-1.5 text-center border-r border-white/15">항목</th>
-                      <th className="py-1.5 px-1 text-center border-r border-white/15">치수 (mm)</th>
-                      <th className="py-1.5 px-1 text-center">(inch)</th>
+                    <tr className="agear-sheet-thead text-[11.5px] font-semibold">
+                      <th className="py-2 px-1.5 text-center border-r border-white/15">항목</th>
+                      <th className="py-2 px-1 text-center border-r border-white/15">치수 (mm)</th>
+                      <th className="py-2 px-1 text-center">(inch)</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -4886,6 +4754,7 @@ const GearDesignPanel: React.FC<{
                       value={mateTeethSafe}
                       step={1}
                       min={6}
+                      max={1000}
                       integer
                       flush
                       excelCell={{ grid: 'shift', row: 5, col: 0 }}
@@ -5041,7 +4910,7 @@ const GearDesignPanel: React.FC<{
                         ? 'shadow-xs hover:opacity-90'
                         : 'bg-white dark:bg-slate-950 hover:bg-slate-50 dark:hover:bg-slate-800'
                     }`}
-                    title="검토 형상과 기존 형상을 2D/3D 기어에 동시 중첩 표시 (선 설정에서 기존·검토 색상 모두 조정 가능)"
+                    title="검토 형상과 기존 형상을 2D/3D 기어에 동시 중첩 표시 (치수선 스타일에서 기존·검토 색상 모두 조정 가능)"
                   >
                     <Layers className="w-3 h-3" />
                     <span>시뮬레이션</span>
@@ -5149,20 +5018,25 @@ const GearDesignPanel: React.FC<{
         </div>
       </div>
       </div>
+      )
       )}
 
-      {/* Bottom Half: 4-Panel Viewport (2D | 치형상세 (2D) | 3D | 3D (기어 2개)) */}
-      <GearCanvas2D
-        gearName={gear.gearName}
-        gearType={gear.gearType}
-        specs={specs}
-        accentColor={accentColor}
-        diameterLineStyles={resolvedLineStyles}
-        focusedFeatures={focusedFeatures}
-        onChangeFocusedFeatures={setFocusedFeatures}
-        comparisonSpecs={reviewComparisonSpecs}
-        onOpenLineSettings={onOpenLineSettings}
-      />
+      {/* Bottom Half: 4-Panel Viewport (shown in 'viewport' and 'all' — keeps first screen uncluttered) */}
+      {designViewMode !== 'input' && (
+        <div data-export-block="gear-viewport-board">
+          <GearCanvas2D
+            gearName={gear.gearName}
+            gearType={gear.gearType}
+            specs={specs}
+            accentColor={accentColor}
+            diameterLineStyles={resolvedLineStyles}
+            focusedFeatures={focusedFeatures}
+            onChangeFocusedFeatures={setFocusedFeatures}
+            comparisonSpecs={reviewComparisonSpecs}
+            onOpenLineSettings={onOpenLineSettings}
+          />
+        </div>
+      )}
 
       {/* Excel / Spreadsheet / Text Bulk Import Modal */}
       <GearSpecImportModal
@@ -5211,14 +5085,14 @@ const BasicSpecCell: React.FC<{
   children: React.ReactNode;
 }> = ({ label, subLabel, title, dotColor, isFocused, onClickLabel, children }) => (
   <div
-    className={`grid grid-cols-[minmax(0,1fr)_68px] items-stretch min-h-[26px] min-w-0 transition-colors ${
+    className={`grid grid-cols-[minmax(0,1fr)_88px] items-stretch min-h-[34px] min-w-0 transition-colors ${
       isFocused
         ? 'bg-blue-50/90 dark:bg-blue-950/35'
         : 'bg-white dark:bg-slate-900'
     }`}
   >
     <div
-      className={`min-w-0 flex items-center px-1.5 border-r border-slate-200 dark:border-slate-800 ${
+      className={`min-w-0 flex items-center px-2 py-1 border-r border-slate-200 dark:border-slate-800 ${
         isFocused ? 'bg-blue-50/90 dark:bg-blue-950/35' : 'bg-slate-50/75 dark:bg-slate-900/70'
       }`}
     >
@@ -5228,16 +5102,16 @@ const BasicSpecCell: React.FC<{
           tabIndex={-1}
           onClick={onClickLabel}
           title={title || `${label}${subLabel ? ` (${subLabel})` : ''} — 클릭 시 하단 뷰포트 단독 표시`}
-          className="inline-flex items-center gap-1 text-left group cursor-pointer min-w-0"
+          className="inline-flex items-center gap-1.5 text-left group cursor-pointer min-w-0"
         >
           {dotColor && (
             <span
-              className="w-1.5 h-1.5 rounded-full shrink-0"
+              className="w-2 h-2 rounded-full shrink-0"
               style={{ backgroundColor: dotColor }}
             />
           )}
           <span
-            className={`text-[11px] font-semibold truncate whitespace-nowrap ${
+            className={`text-[12.5px] font-semibold leading-snug break-keep line-clamp-2 ${
               isFocused
                 ? 'text-blue-700 dark:text-blue-300 underline decoration-blue-400 underline-offset-2'
                 : 'text-slate-700 dark:text-slate-200 group-hover:text-blue-600 dark:group-hover:text-blue-400'
@@ -5249,7 +5123,7 @@ const BasicSpecCell: React.FC<{
       ) : (
         <span
           title={title || label}
-          className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 truncate whitespace-nowrap"
+          className="text-[12.5px] font-semibold leading-snug break-keep line-clamp-2 text-slate-700 dark:text-slate-200"
         >
           {label}
         </span>
@@ -5300,9 +5174,9 @@ const BasicNumInput: React.FC<{
     }}
     className={
       flush
-        ? 'w-full h-full min-h-[25px] text-right px-1.5 py-0 text-[11px] leading-none font-mono-num rounded-none border-0 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500/80 dark:focus:ring-sky-400/80 focus:bg-blue-50/35 dark:focus:bg-sky-950/35'
+        ? 'w-full h-full min-h-[32px] text-right px-2 py-1 text-[12.5px] leading-none font-mono-num rounded-none border-0 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500/80 dark:focus:ring-sky-400/80 focus:bg-blue-50/35 dark:focus:bg-sky-950/35'
         : `${widthClass} text-right ${
-            compact ? 'h-[22px] px-1.5 py-0 text-[11px] leading-none' : 'px-1.5 py-0.5 text-[11.5px]'
+            compact ? 'h-8 px-2 py-1 text-[12.5px] leading-none' : 'h-8 px-2 py-1 text-[13px]'
           } font-mono-num bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded text-slate-900 dark:text-slate-100 focus:outline-none`
     }
   />
@@ -5432,17 +5306,17 @@ const FineTuneInputCell: React.FC<{
         }}
         className={
           flush
-            ? `w-full h-full min-h-[24px] text-right pr-1.5 ${
-                value !== undefined ? 'pl-3.5' : 'pl-1.5'
-              } py-0 text-[11px] leading-none font-mono-num rounded-none border-0 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500/80 dark:focus:ring-sky-400/80 focus:z-10 ${
+            ? `w-full h-full min-h-[32px] text-right pr-2 ${
+                value !== undefined ? 'pl-4' : 'pl-2'
+              } py-1 text-[12.5px] leading-none font-mono-num rounded-none border-0 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500/80 dark:focus:ring-sky-400/80 focus:z-10 ${
                 value !== undefined
                   ? 'bg-sky-50/85 dark:bg-sky-950/40 text-[#1E3A5F] dark:text-sky-200 font-semibold'
                   : 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-blue-50/35 dark:focus:bg-sky-950/30'
               }`
             : `${widthClass} text-right ${
-                compact ? 'h-[22px] py-0 text-[11px] leading-none' : 'py-0.5 text-[11.5px]'
-              } pr-1.5 ${
-                value !== undefined ? 'pl-3.5' : 'pl-1.5'
+                compact ? 'h-8 py-1 text-[12.5px] leading-none' : 'h-8 py-1 text-[13px]'
+              } pr-2 ${
+                value !== undefined ? 'pl-4' : 'pl-2'
               } font-mono-num rounded border focus:outline-none ${
                 value !== undefined
                   ? 'bg-sky-50/75 dark:bg-sky-950/35 border-[#1E3A5F]/40 dark:border-sky-600 text-[#1E3A5F] dark:text-sky-200 font-semibold'
@@ -5565,17 +5439,17 @@ const FineTuneToleranceCell: React.FC<{
         }}
         className={
           flush
-            ? `w-full h-full min-h-[24px] text-right pr-1 ${
-                value ? 'pl-3' : 'pl-1'
-              } py-0 text-[10.5px] leading-none font-mono rounded-none border-0 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500/80 dark:focus:ring-sky-400/80 focus:z-10 ${
+            ? `w-full h-full min-h-[32px] text-right pr-1.5 ${
+                value ? 'pl-3.5' : 'pl-1.5'
+              } py-1 text-[12px] leading-none font-mono rounded-none border-0 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500/80 dark:focus:ring-sky-400/80 focus:z-10 ${
                 value
                   ? 'bg-emerald-50/80 dark:bg-emerald-950/35 text-emerald-700 dark:text-emerald-300 font-semibold'
                   : 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400/80 focus:bg-blue-50/35 dark:focus:bg-sky-950/30'
               }`
             : `${widthClass} text-right ${
-                compact ? 'h-[22px] py-0 text-[10.5px] leading-none' : 'py-0.5 text-[11.5px]'
-              } pr-1 ${
-                value ? 'pl-3' : 'pl-1'
+                compact ? 'h-8 py-1 text-[12px] leading-none' : 'h-8 py-1 text-[12.5px]'
+              } pr-1.5 ${
+                value ? 'pl-3.5' : 'pl-1.5'
               } font-mono rounded border focus:outline-none ${
                 value
                   ? 'bg-emerald-50/75 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 font-semibold'
