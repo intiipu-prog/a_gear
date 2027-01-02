@@ -1,6 +1,3 @@
-Command exited with code 0.
-
-Command output:
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,

@@ -1,6 +1,3 @@
-Command exited with code 0.
-
-Command output:
 import { domToCanvas } from 'modern-screenshot';
 import { jsPDF } from 'jspdf';
 import PptxGenJS from 'pptxgenjs';
