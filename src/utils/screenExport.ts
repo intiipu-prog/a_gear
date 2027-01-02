@@ -1,3 +1,6 @@
+Command exited with code 0.
+
+Command output:
 import { domToCanvas } from 'modern-screenshot';
 import { jsPDF } from 'jspdf';
 import PptxGenJS from 'pptxgenjs';
@@ -222,6 +225,17 @@ export async function captureElementToCanvas(
   }
 
   const restoreForms = syncFormStateAttributes(element);
+  const stickyRestores: Array<() => void> = [];
+  element.querySelectorAll<HTMLElement>('*').forEach((node) => {
+    const pos = window.getComputedStyle(node).position;
+    if (pos === 'sticky') {
+      const prevPos = node.style.position;
+      node.style.position = 'static';
+      stickyRestores.push(() => {
+        node.style.position = prevPos;
+      });
+    }
+  });
   const bgColor = resolveScreenBackgroundColor(env);
 
   const filterFn = (node: Node): boolean => {
@@ -256,11 +270,62 @@ export async function captureElementToCanvas(
       });
     }
   } finally {
+    stickyRestores.forEach((fn) => fn());
     restoreForms();
     if (forceWhite && wasDark) {
       htmlEl.classList.add('dark');
     }
   }
+}
+
+interface PageFrameMetrics {
+  shortSide: number;
+  isPortrait: boolean;
+  marginX: number;
+  accentBarH: number;
+  headerH: number;
+  footerH: number;
+  padY: number;
+  availW: number;
+  availH: number;
+}
+
+/**
+ * Computes consistent physical A4 page header/footer/margin metrics for both
+ * landscape (2338×1654) and portrait (1654×2338, e.g. 768px tablet export).
+ * Anchoring headerH/footerH to the short A4 side prevents oversized portrait headers
+ * that otherwise clip/truncate titles at 768px viewport width.
+ */
+function getPageFrameMetrics(
+  pageW: number,
+  pageH: number,
+  includeHeader: boolean
+): PageFrameMetrics {
+  const shortSide = Math.min(pageW, pageH);
+  const isPortrait = pageH > pageW;
+  const marginX = Math.round(pageW * 0.022);
+  const accentBarH = Math.max(5, Math.round(shortSide * 0.004));
+  const headerH = includeHeader
+    ? Math.round(shortSide * (isPortrait ? 0.062 : 0.056))
+    : Math.round(shortSide * 0.02);
+  const footerH = includeHeader ? Math.round(shortSide * 0.032) : Math.round(shortSide * 0.02);
+  const padY = Math.round(shortSide * 0.012);
+  const availW = pageW - marginX * 2;
+  const availH = pageH - headerH - footerH - padY * 2;
+  return { shortSide, isPortrait, marginX, accentBarH, headerH, footerH, padY, availW, availH };
+}
+
+function fitTextWithEllipsis(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number
+): string {
+  if (ctx.measureText(text).width <= maxWidth) return text;
+  let clipped = text;
+  while (clipped.length > 6 && ctx.measureText(`${clipped}…`).width > maxWidth) {
+    clipped = clipped.slice(0, -1);
+  }
+  return `${clipped}…`;
 }
 
 /**
@@ -309,59 +374,100 @@ async function composeFormattedPageCanvas(params: {
   ctx.fillStyle = bgColor;
   ctx.fillRect(0, 0, pageW, pageH);
 
-  const marginX = Math.round(pageW * 0.022);
-  const headerH = includeHeader ? Math.round(pageH * 0.056) : Math.round(pageH * 0.02);
-  const footerH = includeHeader ? Math.round(pageH * 0.032) : Math.round(pageH * 0.02);
+  const { isPortrait, marginX, accentBarH, headerH, footerH, padY, availW, availH } =
+    getPageFrameMetrics(pageW, pageH, includeHeader);
 
   if (includeHeader) {
     // Top accent bar
     ctx.fillStyle = accentColor || '#2563eb';
-    ctx.fillRect(0, 0, pageW, Math.max(5, Math.round(pageH * 0.004)));
+    ctx.fillRect(0, 0, pageW, accentBarH);
 
     // Header bar background
     ctx.fillStyle = isDarkBg ? '#0f172a' : '#ffffff';
-    ctx.fillRect(0, Math.max(5, Math.round(pageH * 0.004)), pageW, headerH - 5);
+    ctx.fillRect(0, accentBarH, pageW, Math.max(1, headerH - accentBarH));
 
     // Subtle divider line
     ctx.fillStyle = isDarkBg ? '#1e293b' : '#e2e8f0';
     ctx.fillRect(0, headerH - 1, pageW, 1);
 
+    const headerBodyH = Math.max(1, headerH - accentBarH - 1);
+    const headerMidY = accentBarH + Math.round(headerBodyH / 2);
+
     let textStartX = marginX;
     if (ciLogoDataUrl) {
       const logoImg = await loadImage(ciLogoDataUrl);
       if (logoImg && logoImg.naturalWidth > 0) {
-        const logoH = Math.round(headerH * 0.56);
+        const logoH = Math.round(headerBodyH * 0.6);
         const logoW = Math.min(
           Math.round(logoH * (logoImg.naturalWidth / logoImg.naturalHeight)),
           Math.round(pageW * 0.09)
         );
-        ctx.drawImage(logoImg, marginX, Math.round((headerH - logoH) / 2) + 2, logoW, logoH);
+        ctx.drawImage(logoImg, marginX, accentBarH + Math.round((headerBodyH - logoH) / 2), logoW, logoH);
         textStartX = marginX + logoW + Math.round(pageW * 0.01);
       }
     }
 
-    const dateFontPx = Math.max(16, Math.round(headerH * 0.26));
+    // Set middle baseline BEFORE drawing right-aligned date/page metadata so it never clips upward
+    ctx.textBaseline = 'middle';
+
+    const dateFontPx = Math.max(16, Math.round(headerH * (isPortrait ? 0.21 : 0.25)));
     ctx.font = `600 ${dateFontPx}px "JetBrains Mono", "Noto Sans KR", monospace`;
     ctx.fillStyle = isDarkBg ? '#94a3b8' : '#475569';
     ctx.textAlign = 'right';
     const rightHeaderText = `${getReadableDate()}  ·  ${pageIndex + 1} / ${totalPages}`;
     const rightHeaderW = ctx.measureText(rightHeaderText).width;
-    ctx.fillText(rightHeaderText, pageW - marginX, Math.round(headerH / 2) + 2);
+    ctx.fillText(rightHeaderText, pageW - marginX, headerMidY);
     ctx.textAlign = 'left';
 
-    const titleFontPx = Math.max(20, Math.round(headerH * 0.34));
-    ctx.font = `700 ${titleFontPx}px "Plus Jakarta Sans", "Noto Sans KR", sans-serif`;
-    ctx.fillStyle = isDarkBg ? '#f8fafc' : '#0f172a';
-    ctx.textBaseline = 'middle';
     const maxTitleW = Math.max(200, pageW - textStartX - marginX - rightHeaderW - 28);
-    let fullHeaderText = subtitle ? `A.GEAR  |  ${title}  —  ${subtitle}` : `A.GEAR  |  ${title}`;
-    if (ctx.measureText(fullHeaderText).width > maxTitleW) {
-      while (fullHeaderText.length > 8 && ctx.measureText(`${fullHeaderText}…`).width > maxTitleW) {
-        fullHeaderText = fullHeaderText.slice(0, -1);
-      }
-      fullHeaderText = `${fullHeaderText}…`;
+    const primaryHeaderText = `A.GEAR  |  ${title}`;
+    const fullHeaderText = subtitle ? `${primaryHeaderText}  —  ${subtitle}` : primaryHeaderText;
+
+    const baseTitleFontPx = Math.max(20, Math.round(headerH * (isPortrait ? 0.27 : 0.33)));
+    const minSingleLineFontPx = isPortrait ? 20 : 18;
+    let chosenFontPx = baseTitleFontPx;
+    ctx.font = `700 ${chosenFontPx}px "Plus Jakarta Sans", "Noto Sans KR", sans-serif`;
+
+    while (chosenFontPx > minSingleLineFontPx && ctx.measureText(fullHeaderText).width > maxTitleW) {
+      chosenFontPx -= 1;
+      ctx.font = `700 ${chosenFontPx}px "Plus Jakarta Sans", "Noto Sans KR", sans-serif`;
     }
-    ctx.fillText(fullHeaderText, textStartX, Math.round(headerH / 2) + 2);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(textStartX, accentBarH, maxTitleW, headerBodyH);
+    ctx.clip();
+
+    if (subtitle && ctx.measureText(fullHeaderText).width > maxTitleW) {
+      // Portrait / narrow-width fallback: render title and subtitle cleanly on 2 lines without clipping
+      const line1FontPx = Math.max(17, Math.min(23, Math.round(headerBodyH * 0.27)));
+      const line2FontPx = Math.max(15, Math.min(19, Math.round(headerBodyH * 0.22)));
+      const line1Y = accentBarH + Math.round(headerBodyH * 0.33);
+      const line2Y = accentBarH + Math.round(headerBodyH * 0.72);
+
+      let l1Size = line1FontPx;
+      ctx.font = `700 ${l1Size}px "Plus Jakarta Sans", "Noto Sans KR", sans-serif`;
+      while (l1Size > 15 && ctx.measureText(primaryHeaderText).width > maxTitleW) {
+        l1Size -= 1;
+        ctx.font = `700 ${l1Size}px "Plus Jakarta Sans", "Noto Sans KR", sans-serif`;
+      }
+      ctx.fillStyle = isDarkBg ? '#f8fafc' : '#0f172a';
+      ctx.fillText(fitTextWithEllipsis(ctx, primaryHeaderText, maxTitleW), textStartX, line1Y);
+
+      let l2Size = line2FontPx;
+      ctx.font = `600 ${l2Size}px "Plus Jakarta Sans", "Noto Sans KR", sans-serif`;
+      while (l2Size > 13 && ctx.measureText(subtitle).width > maxTitleW) {
+        l2Size -= 1;
+        ctx.font = `600 ${l2Size}px "Plus Jakarta Sans", "Noto Sans KR", sans-serif`;
+      }
+      ctx.fillStyle = isDarkBg ? '#cbd5e1' : '#475569';
+      ctx.fillText(fitTextWithEllipsis(ctx, subtitle, maxTitleW), textStartX, line2Y);
+    } else {
+      ctx.fillStyle = isDarkBg ? '#f8fafc' : '#0f172a';
+      ctx.fillText(fitTextWithEllipsis(ctx, fullHeaderText, maxTitleW), textStartX, headerMidY);
+    }
+
+    ctx.restore();
 
     // Footer divider & page number
     ctx.fillStyle = isDarkBg ? '#1e293b' : '#e2e8f0';
@@ -384,11 +490,8 @@ async function composeFormattedPageCanvas(params: {
   }
 
   // Draw captured screen slice inside content rect
-  const padY = Math.round(pageH * 0.012);
   const availX = marginX;
   const availY = headerH + padY;
-  const availW = pageW - marginX * 2;
-  const availH = pageH - headerH - footerH - padY * 2;
 
   const scaleX = availW / sourceCanvas.width;
   const scaleY = availH / Math.max(1, srcH);
@@ -648,12 +751,7 @@ export async function exportScreenToPdf(opts: ScreenExportOptions): Promise<void
       env.orientation === 'auto' ? 'landscape' : env.orientation;
     const pageW = orientation === 'landscape' ? 2338 : 1654;
     const pageH = orientation === 'landscape' ? 1654 : 2338;
-    const marginX = Math.round(pageW * 0.022);
-    const headerH = env.includeHeader ? Math.round(pageH * 0.056) : Math.round(pageH * 0.02);
-    const footerH = env.includeHeader ? Math.round(pageH * 0.032) : Math.round(pageH * 0.02);
-    const padY = Math.round(pageH * 0.012);
-    const availW = pageW - marginX * 2;
-    const availH = pageH - headerH - footerH - padY * 2;
+    const { availW, availH } = getPageFrameMetrics(pageW, pageH, env.includeHeader);
 
     // Printable width in pt: landscape ~805pt, portrait ~569pt.
     // Keep combined CSS width <= maxCombinedCssW so 12px CSS text stays >= ~8.5-9.5pt.
@@ -771,13 +869,7 @@ export async function exportScreenToPdf(opts: ScreenExportOptions): Promise<void
   // High-DPI A4 page canvas pixels (~200 DPI)
   const pageW = orientation === 'landscape' ? 2338 : 1654;
   const pageH = orientation === 'landscape' ? 1654 : 2338;
-
-  const marginX = Math.round(pageW * 0.022);
-  const headerH = env.includeHeader ? Math.round(pageH * 0.056) : Math.round(pageH * 0.02);
-  const footerH = env.includeHeader ? Math.round(pageH * 0.032) : Math.round(pageH * 0.02);
-  const padY = Math.round(pageH * 0.012);
-  const availW = pageW - marginX * 2;
-  const availH = pageH - headerH - footerH - padY * 2;
+  const { availW, availH } = getPageFrameMetrics(pageW, pageH, env.includeHeader);
 
   // Height of one full-width slice in sourceCanvas pixels
   const sliceSrcH = Math.max(1, Math.floor((availH / availW) * sourceCanvas.width));

@@ -1,3 +1,6 @@
+Command exited with code 0.
+
+Command output:
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
@@ -1723,7 +1726,7 @@ export const SimSection: React.FC<SimSectionProps> = ({
                                     value={row.specs.module}
                                     onChange={(e) => {
                                       const v = Number(e.target.value);
-                                      if (v > 0) {
+                                      if (Number.isFinite(v) && v >= 0.1 && v <= 50) {
                                         setNewInitialGears((prev) =>
                                           prev.map((it, i) =>
                                             i === rIdx && it.specs
@@ -1748,7 +1751,7 @@ export const SimSection: React.FC<SimSectionProps> = ({
                                     value={row.specs.teeth}
                                     onChange={(e) => {
                                       const v = Math.round(Number(e.target.value));
-                                      if (v >= 4) {
+                                      if (Number.isFinite(v) && v >= 4 && v <= 1000) {
                                         setNewInitialGears((prev) =>
                                           prev.map((it, i) =>
                                             i === rIdx && it.specs
@@ -1773,7 +1776,7 @@ export const SimSection: React.FC<SimSectionProps> = ({
                                     value={row.specs.pressureAngle}
                                     onChange={(e) => {
                                       const v = Number(e.target.value);
-                                      if (v >= 10) {
+                                      if (Number.isFinite(v) && v >= 10 && v <= 45) {
                                         setNewInitialGears((prev) =>
                                           prev.map((it, i) =>
                                             i === rIdx && it.specs
@@ -1798,7 +1801,7 @@ export const SimSection: React.FC<SimSectionProps> = ({
                                     value={row.specs.helixAngle}
                                     onChange={(e) => {
                                       const v = Number(e.target.value);
-                                      if (Number.isFinite(v) && v >= 0) {
+                                      if (Number.isFinite(v) && v >= 0 && v <= 60) {
                                         setNewInitialGears((prev) =>
                                           prev.map((it, i) =>
                                             i === rIdx && it.specs
@@ -1821,7 +1824,7 @@ export const SimSection: React.FC<SimSectionProps> = ({
                                     value={row.specs.profileShift}
                                     onChange={(e) => {
                                       const v = Number(e.target.value);
-                                      if (Number.isFinite(v)) {
+                                      if (Number.isFinite(v) && v >= -2 && v <= 2) {
                                         setNewInitialGears((prev) =>
                                           prev.map((it, i) =>
                                             i === rIdx && it.specs
@@ -1845,7 +1848,7 @@ export const SimSection: React.FC<SimSectionProps> = ({
                                     value={row.specs.faceWidth}
                                     onChange={(e) => {
                                       const v = Number(e.target.value);
-                                      if (v > 0) {
+                                      if (Number.isFinite(v) && v >= 1 && v <= 2000) {
                                         setNewInitialGears((prev) =>
                                           prev.map((it, i) =>
                                             i === rIdx && it.specs
@@ -2167,7 +2170,7 @@ export const SimSection: React.FC<SimSectionProps> = ({
                                 value={subGearCalloutSpecs.module}
                                 onChange={(e) => {
                                   const v = Number(e.target.value);
-                                  if (v > 0) {
+                                  if (Number.isFinite(v) && v >= 0.1 && v <= 50) {
                                     setSubGearCalloutSpecs((prev) =>
                                       prev ? { ...prev, module: roundToDecimals(v, 4) } : prev
                                     );
@@ -2188,7 +2191,7 @@ export const SimSection: React.FC<SimSectionProps> = ({
                                 value={subGearCalloutSpecs.teeth}
                                 onChange={(e) => {
                                   const v = Math.round(Number(e.target.value));
-                                  if (v >= 4) {
+                                  if (Number.isFinite(v) && v >= 4 && v <= 1000) {
                                     setSubGearCalloutSpecs((prev) =>
                                       prev ? { ...prev, teeth: v } : prev
                                     );
@@ -2209,7 +2212,7 @@ export const SimSection: React.FC<SimSectionProps> = ({
                                 value={subGearCalloutSpecs.pressureAngle}
                                 onChange={(e) => {
                                   const v = Number(e.target.value);
-                                  if (v >= 10) {
+                                  if (Number.isFinite(v) && v >= 10 && v <= 45) {
                                     setSubGearCalloutSpecs((prev) =>
                                       prev ? { ...prev, pressureAngle: v } : prev
                                     );
@@ -2230,7 +2233,7 @@ export const SimSection: React.FC<SimSectionProps> = ({
                                 value={subGearCalloutSpecs.helixAngle}
                                 onChange={(e) => {
                                   const v = Number(e.target.value);
-                                  if (Number.isFinite(v) && v >= 0) {
+                                  if (Number.isFinite(v) && v >= 0 && v <= 60) {
                                     setSubGearCalloutSpecs((prev) =>
                                       prev ? { ...prev, helixAngle: v } : prev
                                     );
@@ -2249,7 +2252,7 @@ export const SimSection: React.FC<SimSectionProps> = ({
                                 value={subGearCalloutSpecs.profileShift}
                                 onChange={(e) => {
                                   const v = Number(e.target.value);
-                                  if (Number.isFinite(v)) {
+                                  if (Number.isFinite(v) && v >= -2 && v <= 2) {
                                     setSubGearCalloutSpecs((prev) =>
                                       prev ? { ...prev, profileShift: v } : prev
                                     );
@@ -2269,7 +2272,7 @@ export const SimSection: React.FC<SimSectionProps> = ({
                                 value={subGearCalloutSpecs.faceWidth}
                                 onChange={(e) => {
                                   const v = Number(e.target.value);
-                                  if (v > 0) {
+                                  if (Number.isFinite(v) && v >= 1 && v <= 2000) {
                                     setSubGearCalloutSpecs((prev) =>
                                       prev ? { ...prev, faceWidth: v } : prev
                                     );
@@ -3528,6 +3531,10 @@ const GearDesignPanel: React.FC<{
   ]);
 
   const handleProcessReviewChange = (field: ProcessReviewField, nextVal: number) => {
+    if (isLocked) {
+      onLockedClick?.();
+      return;
+    }
     const solved = solveProcessReviewLinked(
       gear.gearType,
       specs,
@@ -3541,6 +3548,10 @@ const GearDesignPanel: React.FC<{
   };
 
   const handleResetProcessReview = () => {
+    if (isLocked) {
+      onLockedClick?.();
+      return;
+    }
     setReviewValues(null);
     setActiveReviewField(null);
   };
@@ -5105,6 +5116,8 @@ const GearDesignPanel: React.FC<{
                               isModified={isChanged}
                               isDriver={isDriver}
                               flush
+                              locked={isLocked}
+                              onLockedClick={onLockedClick}
                               excelCell={{ grid: 'review', row: idx + 1, col: 0 }}
                               onLiveChange={(nextVal) => handleProcessReviewChange(row.key, nextVal)}
                               onReset={() => handleProcessReviewChange(row.key, row.baseVal)}
@@ -5318,6 +5331,8 @@ const FineTuneInputCell: React.FC<{
   placeholder: string;
   decimals?: number;
   allowZero?: boolean;
+  min?: number;
+  max?: number;
   widthClass?: string;
   compact?: boolean;
   fullWidth?: boolean;
@@ -5332,6 +5347,8 @@ const FineTuneInputCell: React.FC<{
   placeholder,
   decimals = 3,
   allowZero = false,
+  min,
+  max = 100000,
   widthClass = 'w-[66px]',
   compact = false,
   fullWidth = false,
@@ -5344,8 +5361,37 @@ const FineTuneInputCell: React.FC<{
 }) => {
   const [focused, setFocused] = useState(false);
   const [draft, setDraft] = useState('');
+  const [warningMsg, setWarningMsg] = useState<string | null>(null);
   const cancelledRef = React.useRef(false);
   const dirtyRef = React.useRef(false);
+  const warningTimerRef = React.useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (warningTimerRef.current !== null) {
+        window.clearTimeout(warningTimerRef.current);
+      }
+    };
+  }, []);
+
+  const triggerWarning = (message: string) => {
+    setWarningMsg(message);
+    if (warningTimerRef.current !== null) {
+      window.clearTimeout(warningTimerRef.current);
+    }
+    warningTimerRef.current = window.setTimeout(() => {
+      setWarningMsg(null);
+      warningTimerRef.current = null;
+    }, 3200);
+  };
+
+  const clearWarning = () => {
+    if (warningTimerRef.current !== null) {
+      window.clearTimeout(warningTimerRef.current);
+      warningTimerRef.current = null;
+    }
+    if (warningMsg !== null) setWarningMsg(null);
+  };
 
   const formattedVal =
     value !== undefined && Number.isFinite(value) ? formatFixedDecimals(value, decimals) : '';
@@ -5361,17 +5407,37 @@ const FineTuneInputCell: React.FC<{
 
     const trimmed = draft.trim();
     if (trimmed === '') {
+      clearWarning();
       if (value !== undefined) {
         onCommit(undefined);
       }
       return;
     }
     const parsed = evaluateMathExpression(trimmed);
-    if (parsed !== null && (allowZero ? parsed >= 0 : parsed > 0)) {
-      const rounded = roundToDecimals(parsed, decimals);
-      if (value === undefined || Math.abs(rounded - value) > 1e-6) {
-        onCommit(rounded);
-      }
+    if (parsed === null || !Number.isFinite(parsed)) {
+      setDraft(formattedVal);
+      triggerWarning('수식을 계산할 수 없습니다.');
+      return;
+    }
+    const rounded = roundToDecimals(parsed, decimals);
+    if (min !== undefined && rounded < min) {
+      setDraft(formattedVal);
+      triggerWarning(`${min} 이상 입력해 주세요.`);
+      return;
+    }
+    if (allowZero ? rounded < 0 : rounded <= 0) {
+      setDraft(formattedVal);
+      triggerWarning(allowZero ? '0 이상 입력해 주세요.' : '0보다 큰 값을 입력해 주세요.');
+      return;
+    }
+    if (rounded > max) {
+      setDraft(formattedVal);
+      triggerWarning(`${max} 이하로 입력해 주세요.`);
+      return;
+    }
+    clearWarning();
+    if (value === undefined || Math.abs(rounded - value) > 1e-6) {
+      onCommit(rounded);
     }
   };
 
@@ -5386,13 +5452,14 @@ const FineTuneInputCell: React.FC<{
         inputMode="decimal"
         readOnly={locked}
         aria-readonly={locked || undefined}
+        aria-invalid={warningMsg ? true : undefined}
         {...excelCellAttrs(excelCell)}
         value={displayValue}
         placeholder={placeholder}
         title={
           locked
             ? '편집 잠금을 해제하면 수정할 수 있습니다.'
-            : '숫자(소수점 3자리) 또는 수식 직접 입력 가능 · ↑↓←→/Tab/Enter로 셀 이동'
+            : warningMsg || '숫자(소수점 3자리) 또는 수식 직접 입력 가능 · ↑↓←→/Tab/Enter로 셀 이동'
         }
         onClick={() => {
           if (locked) onLockedClick?.();
@@ -5419,6 +5486,7 @@ const FineTuneInputCell: React.FC<{
           }
           dirtyRef.current = true;
           setDraft(nextText);
+          clearWarning();
         }}
         onPaste={(e) => {
           if (locked) {
@@ -5460,6 +5528,7 @@ const FineTuneInputCell: React.FC<{
           } else if (e.key === 'Escape') {
             cancelledRef.current = true;
             dirtyRef.current = false;
+            clearWarning();
             setDraft(formattedVal);
             setFocused(false);
             e.currentTarget.blur();
@@ -5472,7 +5541,9 @@ const FineTuneInputCell: React.FC<{
               } py-1 text-[12.5px] leading-none font-mono-num rounded-none border-0 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500/80 dark:focus:ring-sky-400/80 focus:z-10 ${
                 locked ? 'cursor-pointer ' : ''
               }${
-                value !== undefined
+                warningMsg
+                  ? 'ring-2 ring-inset ring-rose-500 bg-rose-50/70 dark:bg-rose-950/40 text-slate-900 dark:text-slate-100'
+                  : value !== undefined
                   ? 'bg-sky-50/85 dark:bg-sky-950/40 text-[#1E3A5F] dark:text-sky-200 font-semibold'
                   : 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-blue-50/35 dark:focus:bg-sky-950/30'
               }`
@@ -5483,7 +5554,9 @@ const FineTuneInputCell: React.FC<{
               } font-mono-num rounded border focus:outline-none ${
                 locked ? 'cursor-pointer ' : ''
               }${
-                value !== undefined
+                warningMsg
+                  ? 'ring-2 ring-inset ring-rose-500 border-rose-500 bg-rose-50/70 dark:bg-rose-950/40 text-slate-900 dark:text-slate-100'
+                  : value !== undefined
                   ? 'bg-sky-50/75 dark:bg-sky-950/35 border-[#1E3A5F]/40 dark:border-sky-600 text-[#1E3A5F] dark:text-sky-200 font-semibold'
                   : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400'
               }`
@@ -5492,6 +5565,14 @@ const FineTuneInputCell: React.FC<{
       {showPreview && previewVal !== null && (
         <span className="pointer-events-none absolute -top-5 right-0 z-30 px-1.5 py-0.5 rounded bg-slate-900 dark:bg-sky-600 text-white text-[11px] font-mono-num font-semibold shadow-md whitespace-nowrap">
           = {formatFixedDecimals(previewVal, decimals)}
+        </span>
+      )}
+      {warningMsg && (
+        <span
+          role="alert"
+          className="pointer-events-none absolute -top-7 right-0 z-40 px-2 py-0.5 rounded-md bg-rose-600 text-white text-[11px] font-semibold shadow-lg whitespace-nowrap"
+        >
+          {warningMsg}
         </span>
       )}
       {value !== undefined && !locked && (
@@ -5535,7 +5616,36 @@ const FineTuneToleranceCell: React.FC<{
 }) => {
   const [focused, setFocused] = useState(false);
   const [draft, setDraft] = useState('');
+  const [warningMsg, setWarningMsg] = useState<string | null>(null);
   const cancelledRef = React.useRef(false);
+  const warningTimerRef = React.useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (warningTimerRef.current !== null) {
+        window.clearTimeout(warningTimerRef.current);
+      }
+    };
+  }, []);
+
+  const triggerWarning = (message: string) => {
+    setWarningMsg(message);
+    if (warningTimerRef.current !== null) {
+      window.clearTimeout(warningTimerRef.current);
+    }
+    warningTimerRef.current = window.setTimeout(() => {
+      setWarningMsg(null);
+      warningTimerRef.current = null;
+    }, 3200);
+  };
+
+  const clearWarning = () => {
+    if (warningTimerRef.current !== null) {
+      window.clearTimeout(warningTimerRef.current);
+      warningTimerRef.current = null;
+    }
+    if (warningMsg !== null) setWarningMsg(null);
+  };
 
   const displayValue = focused && !locked ? draft : value || '';
   const showPreview = !locked && focused && hasMathExpression(draft);
@@ -5545,11 +5655,24 @@ const FineTuneToleranceCell: React.FC<{
     if (locked) return;
     const trimmed = draft.trim();
     if (trimmed === '') {
+      clearWarning();
       if (value) {
         onCommit(undefined);
       }
       return;
     }
+    const parsed = evaluateMathExpression(trimmed);
+    if (parsed === null || !Number.isFinite(parsed)) {
+      setDraft(value || '');
+      triggerWarning('숫자 또는 수식을 입력해 주세요.');
+      return;
+    }
+    if (Math.abs(parsed) > 100000) {
+      setDraft(value || '');
+      triggerWarning('±100000 범위로 입력해 주세요.');
+      return;
+    }
+    clearWarning();
     const evaluated = evaluateToleranceExpression(trimmed);
     if (evaluated !== value) {
       onCommit(evaluated);
@@ -5568,13 +5691,14 @@ const FineTuneToleranceCell: React.FC<{
         maxLength={32}
         readOnly={locked}
         aria-readonly={locked || undefined}
+        aria-invalid={warningMsg ? true : undefined}
         {...excelCellAttrs(excelCell)}
         value={displayValue}
         placeholder={placeholder}
         title={
           locked
             ? '편집 잠금을 해제하면 수정할 수 있습니다.'
-            : '공차 또는 수식 입력 (예: -0.02/2, +0.015*2) · ↑↓←→/Tab/Enter로 셀 이동'
+            : warningMsg || '공차 또는 수식 입력 (예: -0.02/2, +0.015*2) · ↑↓←→/Tab/Enter로 셀 이동'
         }
         onClick={() => {
           if (locked) onLockedClick?.();
@@ -5592,6 +5716,7 @@ const FineTuneToleranceCell: React.FC<{
             return;
           }
           setDraft(e.target.value);
+          clearWarning();
         }}
         onPaste={(e) => {
           if (locked) {
@@ -5630,6 +5755,7 @@ const FineTuneToleranceCell: React.FC<{
             e.currentTarget.blur();
           } else if (e.key === 'Escape') {
             cancelledRef.current = true;
+            clearWarning();
             setDraft(value || '');
             setFocused(false);
             e.currentTarget.blur();
@@ -5642,7 +5768,9 @@ const FineTuneToleranceCell: React.FC<{
               } py-1 text-[12px] leading-none font-mono rounded-none border-0 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500/80 dark:focus:ring-sky-400/80 focus:z-10 ${
                 locked ? 'cursor-pointer ' : ''
               }${
-                value
+                warningMsg
+                  ? 'ring-2 ring-inset ring-rose-500 bg-rose-50/70 dark:bg-rose-950/40 text-slate-900 dark:text-slate-100'
+                  : value
                   ? 'bg-emerald-50/80 dark:bg-emerald-950/35 text-emerald-700 dark:text-emerald-300 font-semibold'
                   : 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400/80 focus:bg-blue-50/35 dark:focus:bg-sky-950/30'
               }`
@@ -5653,7 +5781,9 @@ const FineTuneToleranceCell: React.FC<{
               } font-mono rounded border focus:outline-none ${
                 locked ? 'cursor-pointer ' : ''
               }${
-                value
+                warningMsg
+                  ? 'ring-2 ring-inset ring-rose-500 border-rose-500 bg-rose-50/70 dark:bg-rose-950/40 text-slate-900 dark:text-slate-100'
+                  : value
                   ? 'bg-emerald-50/75 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 font-semibold'
                   : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400'
               }`
@@ -5662,6 +5792,14 @@ const FineTuneToleranceCell: React.FC<{
       {showPreview && previewStr && previewStr !== draft.trim() && (
         <span className="pointer-events-none absolute -top-5 right-0 z-30 px-1.5 py-0.5 rounded bg-slate-900 dark:bg-emerald-600 text-white text-[11px] font-mono-num font-semibold shadow-md whitespace-nowrap">
           = {previewStr}
+        </span>
+      )}
+      {warningMsg && (
+        <span
+          role="alert"
+          className="pointer-events-none absolute -top-7 right-0 z-40 px-2 py-0.5 rounded-md bg-rose-600 text-white text-[11px] font-semibold shadow-lg whitespace-nowrap"
+        >
+          {warningMsg}
         </span>
       )}
       {value && !locked && (
@@ -5685,17 +5823,65 @@ const ProcessReviewInputCell: React.FC<{
   decimals: number;
   isModified: boolean;
   isDriver: boolean;
+  min?: number;
+  max?: number;
   flush?: boolean;
+  locked?: boolean;
+  onLockedClick?: () => void;
   excelCell?: ExcelCellCoord;
   onLiveChange: (val: number) => void;
   onReset: () => void;
-}> = ({ value, decimals, isModified, isDriver, flush = false, excelCell, onLiveChange, onReset }) => {
+}> = ({
+  value,
+  decimals,
+  isModified,
+  isDriver,
+  min,
+  max = 100000,
+  flush = false,
+  locked = false,
+  onLockedClick,
+  excelCell,
+  onLiveChange,
+  onReset,
+}) => {
   const [focused, setFocused] = useState(false);
   const [draft, setDraft] = useState('');
+  const [warningMsg, setWarningMsg] = useState<string | null>(null);
   const prevValueRef = React.useRef(value);
+  const cancelledRef = React.useRef(false);
+  const dirtyRef = React.useRef(false);
+  const warningTimerRef = React.useRef<number | null>(null);
 
-  const displayValue = focused ? draft : value.toFixed(decimals);
-  const showPreview = focused && hasMathExpression(draft);
+  useEffect(() => {
+    return () => {
+      if (warningTimerRef.current !== null) {
+        window.clearTimeout(warningTimerRef.current);
+      }
+    };
+  }, []);
+
+  const triggerWarning = (message: string) => {
+    setWarningMsg(message);
+    if (warningTimerRef.current !== null) {
+      window.clearTimeout(warningTimerRef.current);
+    }
+    warningTimerRef.current = window.setTimeout(() => {
+      setWarningMsg(null);
+      warningTimerRef.current = null;
+    }, 3200);
+  };
+
+  const clearWarning = () => {
+    if (warningTimerRef.current !== null) {
+      window.clearTimeout(warningTimerRef.current);
+      warningTimerRef.current = null;
+    }
+    if (warningMsg !== null) setWarningMsg(null);
+  };
+
+  const displayValue = focused && !locked ? draft : value.toFixed(decimals);
+  const showPreview = !locked && focused && hasMathExpression(draft);
   const previewVal = showPreview ? evaluateMathExpression(draft) : null;
 
   return (
@@ -5703,16 +5889,33 @@ const ProcessReviewInputCell: React.FC<{
       <input
         type="text"
         inputMode="decimal"
+        readOnly={locked}
+        aria-readonly={locked || undefined}
+        aria-invalid={warningMsg ? true : undefined}
         {...excelCellAttrs(excelCell)}
         value={displayValue}
-        title="숫자 또는 수식 직접 입력 (예: 53.03-0.02) · ↑↓/Tab/Enter로 셀 이동"
+        title={
+          locked
+            ? '편집 잠금을 해제하면 수정할 수 있습니다.'
+            : warningMsg || '숫자 또는 수식 직접 입력 (예: 53.03-0.02) · ↑↓/Tab/Enter로 셀 이동'
+        }
+        onClick={() => {
+          if (locked) onLockedClick?.();
+        }}
         onFocus={(e) => {
+          if (locked) return;
+          cancelledRef.current = false;
+          dirtyRef.current = false;
           prevValueRef.current = value;
           setDraft(value.toFixed(decimals));
           setFocused(true);
           e.currentTarget.select();
         }}
         onChange={(e) => {
+          if (locked) {
+            onLockedClick?.();
+            return;
+          }
           const nextText = e.target.value;
           if (
             nextText.length === draft.length + 1 &&
@@ -5720,37 +5923,95 @@ const ProcessReviewInputCell: React.FC<{
           ) {
             return;
           }
+          dirtyRef.current = true;
           setDraft(nextText);
+          clearWarning();
           const trimmed = nextText.trim();
           if (!trimmed) return;
           const parsed = evaluateMathExpression(trimmed);
-          if (parsed !== null && parsed > 0) {
-            onLiveChange(roundToDecimals(parsed, decimals));
+          if (parsed !== null && Number.isFinite(parsed) && parsed > 0) {
+            const rounded = roundToDecimals(parsed, decimals);
+            const withinMin = min === undefined || rounded >= min;
+            if (withinMin && rounded <= max) {
+              onLiveChange(rounded);
+            }
+          }
+        }}
+        onPaste={(e) => {
+          if (locked) {
+            e.preventDefault();
+            onLockedClick?.();
           }
         }}
         onBlur={() => {
           setFocused(false);
+          if (locked || cancelledRef.current) {
+            cancelledRef.current = false;
+            dirtyRef.current = false;
+            return;
+          }
+          if (!dirtyRef.current) return;
+          dirtyRef.current = false;
+
+          const revertToPrev = () => {
+            setDraft(prevValueRef.current.toFixed(decimals));
+            if (Math.abs(value - prevValueRef.current) > 1e-6) {
+              onLiveChange(prevValueRef.current);
+            }
+          };
+
           const trimmed = draft.trim();
           if (!trimmed) {
+            clearWarning();
             onReset();
             return;
           }
           const parsed = evaluateMathExpression(trimmed);
-          if (parsed !== null && parsed > 0) {
-            onLiveChange(roundToDecimals(parsed, decimals));
-          } else {
-            onLiveChange(prevValueRef.current);
+          if (parsed === null || !Number.isFinite(parsed)) {
+            revertToPrev();
+            triggerWarning('수식을 계산할 수 없습니다.');
+            return;
           }
+          const rounded = roundToDecimals(parsed, decimals);
+          if (min !== undefined && rounded < min) {
+            revertToPrev();
+            triggerWarning(`${min} 이상 입력해 주세요.`);
+            return;
+          }
+          if (rounded <= 0) {
+            revertToPrev();
+            triggerWarning('0보다 큰 값을 입력해 주세요.');
+            return;
+          }
+          if (rounded > max) {
+            revertToPrev();
+            triggerWarning(`${max} 이하로 입력해 주세요.`);
+            return;
+          }
+          clearWarning();
+          onLiveChange(rounded);
         }}
         onKeyDown={(e) => {
           if (excelCell && handleExcelGridKeyDown(e)) {
             return;
           }
+          if (locked) {
+            if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Enter') {
+              e.preventDefault();
+              onLockedClick?.();
+            }
+            return;
+          }
           if (e.key === 'Enter') {
             e.currentTarget.blur();
           } else if (e.key === 'Escape') {
+            cancelledRef.current = true;
+            dirtyRef.current = false;
+            clearWarning();
             setDraft(prevValueRef.current.toFixed(decimals));
-            onLiveChange(prevValueRef.current);
+            if (Math.abs(value - prevValueRef.current) > 1e-6) {
+              onLiveChange(prevValueRef.current);
+            }
             setFocused(false);
             e.currentTarget.blur();
           }
@@ -5758,14 +6019,22 @@ const ProcessReviewInputCell: React.FC<{
         className={
           flush
             ? `w-full h-full min-h-[32px] text-right px-2 py-1 text-[12.5px] leading-none font-mono-num rounded-none border-0 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500/80 dark:focus:ring-sky-400/80 focus:z-10 ${
-                isDriver
+                locked ? 'cursor-pointer ' : ''
+              }${
+                warningMsg
+                  ? 'ring-2 ring-inset ring-rose-500 bg-rose-50/70 dark:bg-rose-950/40 text-slate-900 dark:text-slate-100'
+                  : isDriver
                   ? 'bg-sky-50 dark:bg-sky-950/40 text-[#1E3A5F] dark:text-sky-200 font-bold'
                   : isModified
                   ? 'bg-amber-50/90 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 font-semibold'
                   : 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:bg-blue-50/35 dark:focus:bg-sky-950/30'
               }`
             : `w-[76px] h-8 text-right px-2 py-1 text-[12px] leading-none font-mono-num rounded border focus:outline-none ${
-                isDriver
+                locked ? 'cursor-pointer ' : ''
+              }${
+                warningMsg
+                  ? 'ring-2 ring-inset ring-rose-500 border-rose-500 bg-rose-50/70 dark:bg-rose-950/40 text-slate-900 dark:text-slate-100'
+                  : isDriver
                   ? 'bg-sky-50 dark:bg-sky-950/40 border-[#1E3A5F]/50 dark:border-sky-600 text-[#1E3A5F] dark:text-sky-200 font-bold'
                   : isModified
                   ? 'bg-amber-50/90 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 font-semibold'
@@ -5776,6 +6045,14 @@ const ProcessReviewInputCell: React.FC<{
       {showPreview && previewVal !== null && previewVal > 0 && (
         <span className="pointer-events-none absolute -top-5 right-0 z-30 px-1.5 py-0.5 rounded bg-slate-900 dark:bg-sky-600 text-white text-[11px] font-mono-num font-semibold shadow-md whitespace-nowrap">
           = {cleanFloat(previewVal).toFixed(decimals)}
+        </span>
+      )}
+      {warningMsg && (
+        <span
+          role="alert"
+          className="pointer-events-none absolute -top-7 right-0 z-40 px-2 py-0.5 rounded-md bg-rose-600 text-white text-[11px] font-semibold shadow-lg whitespace-nowrap"
+        >
+          {warningMsg}
         </span>
       )}
     </span>
@@ -6048,7 +6325,8 @@ const MachiningCompensationPanel: React.FC<{
               <div>
                 <CalcNumberInput
                   step={0.01}
-                  min={0}
+                  min={0.001}
+                  max={10000}
                   value={displayVal(pinDiaMm)}
                   onCommit={(v) => {
                     if (typeof v === 'number') setPinDiaMm(unitMode === 'mm' ? v : inToMm(v));
@@ -6086,7 +6364,8 @@ const MachiningCompensationPanel: React.FC<{
               <div>
                 <CalcNumberInput
                   step={0.01}
-                  min={0}
+                  min={0.001}
+                  max={10000}
                   value={displayVal(thicknessMm)}
                   onCommit={(v) => {
                     if (typeof v === 'number') setThicknessMm(unitMode === 'mm' ? v : inToMm(v));
@@ -6132,7 +6411,8 @@ const MachiningCompensationPanel: React.FC<{
               <div>
                 <CalcNumberInput
                   step={0.01}
-                  min={0}
+                  min={0.001}
+                  max={10000}
                   value={displayVal(mopMm)}
                   onCommit={(v) => {
                     if (typeof v === 'number') setMopMm(unitMode === 'mm' ? v : inToMm(v));

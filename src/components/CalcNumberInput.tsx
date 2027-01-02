@@ -1,3 +1,6 @@
+Command exited with code 0.
+
+Command output:
 import React, { useEffect, useRef, useState } from 'react';
 import {
   evaluateMathExpression,
@@ -65,12 +68,16 @@ export const CalcNumberInput: React.FC<CalcNumberInputProps> = ({
   const [warningMsg, setWarningMsg] = useState<string | null>(null);
   const cancelledRef = useRef(false);
   const dirtyRef = useRef(false);
+  const initialValueRef = useRef<number | ''>(value);
   const warningTimerRef = useRef<number | null>(null);
 
   const formatNum = (n: number): string =>
     integer ? String(Math.round(n)) : formatFixedDecimals(n, decimals);
 
-  const externalStr = value === '' || !Number.isFinite(value) ? '' : formatNum(value);
+  const formatExternal = (v: number | ''): string =>
+    v === '' || !Number.isFinite(v) ? '' : formatNum(v);
+
+  const externalStr = formatExternal(value);
 
   useEffect(() => {
     if (!focused) {
@@ -116,6 +123,14 @@ export const CalcNumberInput: React.FC<CalcNumberInputProps> = ({
     return roundValue(n);
   };
 
+  const restoreInitialValue = () => {
+    const initial = initialValueRef.current;
+    setDraft(formatExternal(initial));
+    if (value !== initial) {
+      onCommit(initial);
+    }
+  };
+
   const commitDraft = () => {
     if (locked || !dirtyRef.current) return;
     dirtyRef.current = false;
@@ -126,7 +141,7 @@ export const CalcNumberInput: React.FC<CalcNumberInputProps> = ({
         clearWarning();
         if (value !== '') onCommit('');
       } else {
-        setDraft(externalStr);
+        restoreInitialValue();
         triggerWarning('값을 입력해 주세요.');
       }
       return;
@@ -134,19 +149,19 @@ export const CalcNumberInput: React.FC<CalcNumberInputProps> = ({
 
     const evaluated = evaluateMathExpression(trimmed);
     if (evaluated === null || !Number.isFinite(evaluated)) {
-      setDraft(externalStr);
+      restoreInitialValue();
       triggerWarning('수식을 계산할 수 없습니다.');
       return;
     }
 
     const rounded = roundValue(evaluated);
     if (min !== undefined && rounded < min) {
-      setDraft(externalStr);
+      restoreInitialValue();
       triggerWarning(`${min} 이상 입력해 주세요.`);
       return;
     }
     if (max !== undefined && rounded > max) {
-      setDraft(externalStr);
+      restoreInitialValue();
       triggerWarning(`${max} 이하로 입력해 주세요.`);
       return;
     }
@@ -191,6 +206,7 @@ export const CalcNumberInput: React.FC<CalcNumberInputProps> = ({
           if (locked) return;
           cancelledRef.current = false;
           dirtyRef.current = false;
+          initialValueRef.current = value;
           setDraft(externalStr);
           setFocused(true);
           e.currentTarget.select();
@@ -269,15 +285,20 @@ export const CalcNumberInput: React.FC<CalcNumberInputProps> = ({
             cancelledRef.current = true;
             dirtyRef.current = false;
             clearWarning();
-            setDraft(externalStr);
+            restoreInitialValue();
             setFocused(false);
             e.currentTarget.blur();
           } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
             e.preventDefault();
-            const current =
-              evaluateMathExpression(draft) ?? (typeof value === 'number' ? value : 0);
+            const parsedDraft = evaluateMathExpression(draft);
+            const fallbackVal = typeof value === 'number' && Number.isFinite(value) ? value : 0;
+            const current = parsedDraft !== null && Number.isFinite(parsedDraft) ? parsedDraft : fallbackVal;
             const delta = e.key === 'ArrowUp' ? step : -step;
             const rawNext = roundValue(current + delta);
+            if (!Number.isFinite(rawNext)) {
+              triggerWarning('수식을 계산할 수 없습니다.');
+              return;
+            }
             if (min !== undefined && rawNext < min) {
               triggerWarning(`${min} 이상 입력해 주세요.`);
               return;
@@ -287,6 +308,7 @@ export const CalcNumberInput: React.FC<CalcNumberInputProps> = ({
               return;
             }
             const stepped = clampAndRound(rawNext);
+            initialValueRef.current = stepped;
             dirtyRef.current = false;
             clearWarning();
             setDraft(formatNum(stepped));

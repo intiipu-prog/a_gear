@@ -27,7 +27,26 @@ jobs:
       - name: Clean temporary preview assets
         run: rm -rf dist/assets/aistudio
 
+      - name: Check Firebase credentials
+        id: firebase_auth
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::FIREBASE_SERVICE_ACCOUNT secret is not configured. Build verification succeeded; skipping live Firebase Hosting deploy."
+            {
+              echo "### Firebase Hosting Deploy Skipped"
+              echo "- Production bundle build (\`npm ci && npm run build\`) succeeded."
+              echo "- Repository secret \`FIREBASE_SERVICE_ACCOUNT\` is not configured, so live deploy to \`effective-ceiling-71ttq\` was skipped."
+              echo "- Configure \`FIREBASE_SERVICE_ACCOUNT\` in **Settings → Secrets and variables → Actions** to enable live Firebase Hosting deploys."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Deploy to Firebase Hosting
+        if: steps.firebase_auth.outputs.configured == 'true'
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
